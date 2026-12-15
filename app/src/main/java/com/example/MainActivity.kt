@@ -5,6 +5,12 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.material3.Text
+import androidx.compose.material3.Button
+import androidx.compose.foundation.layout.Column
+import kotlinx.coroutines.tasks.await
+import kotlinx.coroutines.CancellationException
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -57,6 +63,29 @@ private fun XilonCivitasRoot() {
     var showMayorLogin by remember { mutableStateOf(false) }
 
     val user = currentUser
+    var authorizedUid by remember(user?.uid) { mutableStateOf<String?>(null) }
+    var checking by remember(user?.uid) { mutableStateOf(user != null && !user.isAnonymous) }
+    LaunchedEffect(user?.uid, user?.isAnonymous) {
+        if (user != null && !user.isAnonymous) {
+            checking = true
+            try {
+                val claims = user.getIdToken(true).await().claims
+                if (claims["municipalityCode"] == "084011" &&
+                    claims["municipalRole"] in setOf("SINDACO", "ASSESSORE", "DIRIGENTE", "TECNICO_COMUNALE", "PROTEZIONE_CIVILE", "OPERATORE", "AUDITOR", "AMMINISTRATORE")) {
+                    authorizedUid = user.uid
+                }
+            } catch (e: CancellationException) { throw e }
+            catch (_: Exception) { authorizedUid = null }
+            finally { checking = false }
+        }
+    }
+    if (user != null && !user.isAnonymous && authorizedUid != user.uid) {
+        Column {
+            Text(if (checking) "Verifica autorizzazione comunale..." else "Accesso riservato. Account non autorizzato dal Comune di Canicattì.")
+            Button(onClick = { showMayorLogin = false; auth.signOut() }) { Text("Torna al portale cittadini") }
+        }
+        return
+    }
     if (user == null || user.isAnonymous) {
         if (showMayorLogin) {
             AuthScreen(
