@@ -252,6 +252,7 @@ fun CitizenPortalShell(
                             observations = observations,
                             isRefreshing = isRefreshing,
                             onRefreshPublicData = viewModel::refreshPublicOpenData,
+                            onRetryReports = viewModel::syncPendingReports,
                             onOpenNewReport = { showNewReportDialog = true },
                             onOpenMap = { activeTab = CitizenTab.MAP }
                         )
@@ -292,6 +293,7 @@ private fun CitizenHomeTab(
     observations: List<ObservationEntity>,
     isRefreshing: Boolean,
     onRefreshPublicData: () -> Unit,
+    onRetryReports: () -> Unit,
     onOpenNewReport: () -> Unit,
     onOpenMap: () -> Unit
 ) {
@@ -433,6 +435,13 @@ private fun CitizenHomeTab(
         }
 
         // Resident's Own Reports Section
+        if (myReports.any { !it.syncedToCloud }) {
+            item {
+                FilledTonalButton(onClick = onRetryReports, modifier = Modifier.fillMaxWidth()) {
+                    Text("Riprova invio segnalazioni")
+                }
+            }
+        }
         item {
             Text(
                 text = "Le Mie Segnalazioni su questo dispositivo (${myReports.size})",
@@ -514,7 +523,7 @@ private fun CitizenHomeTab(
                         )
                         Text(
                             text = if (rep.syncedToCloud) "Acquisita nel sistema del Sindaco"
-                            else "Salvata sul dispositivo • In attesa di acquisizione comunale",
+                            else "Non ancora ricevuta dal Comune • Salvata sul dispositivo",
                             style = MaterialTheme.typography.labelSmall,
                             color = if (rep.syncedToCloud) StatusVerifiedGreen else StatusInfoSlate
                         )
