@@ -19,12 +19,16 @@ jobs:
           SDKMANAGER="$(find "$SDK_ROOT/cmdline-tools" -type f -path '*/bin/sdkmanager' | sort -V | tail -n 1)"
           "$SDKMANAGER" --sdk_root="$SDK_ROOT" 'platforms;android-36.1' 'build-tools;36.0.0'
       - name: Signing
+        id: signing
         env:
           CIVITAS_DEBUG_KEYSTORE_B64: ${{ secrets.CIVITAS_DEBUG_KEYSTORE_B64 }}
         run: |
           if [ -n "$CIVITAS_DEBUG_KEYSTORE_B64" ]; then
             printf '%s' "$CIVITAS_DEBUG_KEYSTORE_B64" | base64 -d > debug.keystore
+            echo 'stable=true' >> "$GITHUB_OUTPUT"
           else
+            echo 'stable=false' >> "$GITHUB_OUTPUT"
+            echo '::warning::Temporary signing key: APK is for testing only, not municipal distribution.'
             keytool -genkeypair -keystore debug.keystore -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 365 -dname 'CN=CI Debug'
           fi
           keytool -list -v -keystore debug.keystore -storepass android -alias androiddebugkey | grep -E 'SHA1:|SHA256:'
@@ -39,7 +43,7 @@ jobs:
           SDK_ROOT="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
           python3 deployment/check-apk.py app/build/outputs/apk/debug/app-debug.apk --apksigner "$SDK_ROOT/build-tools/36.0.0/apksigner" --expected "$EXPECTED"
       - name: Diagnose Google OAuth signing
-        continue-on-error: true
+        continue-on-error: ${{ steps.signing.outputs.stable != 'true' }}
         run: |
           SDK_ROOT="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
           set -o pipefail
@@ -48,13 +52,14 @@ jobs:
           python3 deployment/check-google-signing.py app/build/outputs/apk/debug/app-debug.apk --apksigner "$SDK_ROOT/build-tools/36.0.0/apksigner" | tee oauth-readiness.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: civitas-debug
+          name: ${{ steps.signing.outputs.stable == 'true' && 'civitas-debug-stable' || 'civitas-debug-test-only' }}
           path: |
             app/build/outputs/apk/debug/*.apk
             apk-signing.txt
             oauth-readiness.txt
       - name: Unit tests and lint
         run: |
+          set -o pipefail
           for attempt in 1 2 3; do
             if bash gradlew --no-configuration-cache --continue testDebugUnitTest lintDebug 2>&1 | tee validation.log; then
               exit 0
