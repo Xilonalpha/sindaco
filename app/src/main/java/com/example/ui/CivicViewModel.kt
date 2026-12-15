@@ -86,7 +86,8 @@ class CivicViewModel(
     val currentUserId: String,
     private val userDisplayName: String,
     private val localDao: CivicDao? = null,
-    private val authorizedRole: WorkspaceRole = WorkspaceRole.CITTADINO
+    private val authorizedRole: WorkspaceRole = WorkspaceRole.CITTADINO,
+    private val noticePrefs: android.content.SharedPreferences? = null
 ) : ViewModel() {
 
     val municipalityConfig = MunicipalityRegistry.CANICATTI_084011
@@ -208,7 +209,15 @@ class CivicViewModel(
     private val _operationalNotice = MutableStateFlow<String?>(null)
     val operationalNotice = _operationalNotice.asStateFlow()
 
+    private fun publishOperationalNotice(message: String) {
+        _operationalNotice.value = message
+        noticePrefs?.edit()?.putString("last_notice", message)?.putBoolean("unread", true)?.apply()
+    }
+
     private fun startOperationalMonitoring() {
+        if (noticePrefs?.getBoolean("unread", false) == true) {
+            _operationalNotice.value = noticePrefs.getString("last_notice", null)
+        }
         viewModelScope.launch {
             var previous: Map<String, String>? = null
             citizenReportsState.collect { state ->
@@ -220,14 +229,14 @@ class CivicViewModel(
                         val added = current.keys.count { it !in old }
                         val changed = current.count { (id, status) -> id in old && old[id] != status }
                         if (added > 0 || changed > 0) {
-                            _operationalNotice.value = "Registro: $added nuove segnalazioni, $changed aggiornamenti di stato. Aprire Controllo operativo."
+                            publishOperationalNotice("Registro: $added nuove segnalazioni, $changed aggiornamenti di stato. Aprire Controllo operativo.")
                         }
                     }
                 }
             }
         }
         viewModelScope.launch {
-            var previousOverdue: Set<String>? = null
+            var previousOverdue: Set<String>? = noticePrefs?.getStringSet("overdue_ids", emptySet())?.toSet()
             while (true) {
                 val state = interventionsState.value
                 if (state is CloudUiState.Success) {
@@ -239,16 +248,29 @@ class CivicViewModel(
                     }.map { it.id }.toSet()
                     val newlyOverdue = overdue - previousOverdue.orEmpty()
                     previousOverdue = overdue
+                    noticePrefs?.edit()?.putStringSet("overdue_ids", overdue)?.apply()
                     if (newlyOverdue.isNotEmpty()) {
-                        _operationalNotice.value = "Interventi: ${overdue.size} scadenze superate. Verificare il Registro."
+                        publishOperationalNotice("Interventi: ${overdue.size} scadenze superate. Verificare il Registro.")
                     }
+                }
+                val reports = citizenReportsState.value
+                val day = java.time.LocalDate.now(java.time.ZoneId.of("Europe/Rome")).toString()
+                if (reports is CloudUiState.Success && state is CloudUiState.Success && noticePrefs != null &&
+                    noticePrefs.getString("briefing_day", "") != day) {
+                    val open = reports.data.count { it.moderationStatus in setOf("SEGNALATO", "IN_VERIFICA", "CONFERMATO") }
+                    val summary = "Sintesi $day: $open segnalazioni aperte; ${state.data.count { it.status != "COMPLETATO" }} interventi non completati. Dati disponibili, non verifica tecnica."
+                    noticePrefs.edit().putString("briefing_day", day).putString("daily_summary", summary).apply()
+                    publishOperationalNotice(summary)
                 }
                 kotlinx.coroutines.delay(60_000L)
             }
         }
     }
 
-    fun clearOperationalNotice() { _operationalNotice.value = null }
+    fun clearOperationalNotice() {
+        _operationalNotice.value = null
+        noticePrefs?.edit()?.putBoolean("unread", false)?.apply()
+    }
 
     init {
         startOperationalMonitoring()
