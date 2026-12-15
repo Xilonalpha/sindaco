@@ -84,7 +84,8 @@ class CivicViewModel(
     private val aiRepo: CivicAiRepository,
     val currentUserId: String,
     private val userDisplayName: String,
-    private val localDao: CivicDao? = null
+    private val localDao: CivicDao? = null,
+    private val authorizedRole: WorkspaceRole = WorkspaceRole.CITTADINO
 ) : ViewModel() {
 
     val municipalityConfig = MunicipalityRegistry.CANICATTI_084011
@@ -92,7 +93,7 @@ class CivicViewModel(
     private val _language = MutableStateFlow(AppLanguage.IT)
     val language: StateFlow<AppLanguage> = _language.asStateFlow()
 
-    private val _workspaceRole = MutableStateFlow(WorkspaceRole.SINDACO)
+    private val _workspaceRole = MutableStateFlow(authorizedRole)
     val workspaceRole: StateFlow<WorkspaceRole> = _workspaceRole.asStateFlow()
 
     private val _isSyncing = MutableStateFlow(false)
@@ -243,6 +244,7 @@ class CivicViewModel(
     }
 
     fun setWorkspaceRole(role: WorkspaceRole) {
+        if (role != authorizedRole) return
         _workspaceRole.value = role
         viewModelScope.launch {
             cloudRepo.ensureOrUpdateProfile(currentUserId, userDisplayName, role.name, _language.value.code)
