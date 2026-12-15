@@ -178,11 +178,11 @@ fun AuthScreen(
                         )
                         TrustRow(
                             icon = Icons.Filled.LocationCity,
-                            text = "40 moduli operativi, GIS territoriale OSM/INGV/Copernicus, Registro Criticità e Segnalazioni."
+                            text = "40 moduli da collaudare, GIS territoriale OSM/INGV/Copernicus, Registro Criticità e Segnalazioni."
                         )
                         TrustRow(
                             icon = Icons.Filled.VerifiedUser,
-                            text = "Isolamento dati Zero-Trust Firestore + Assistente AI verificabile su Firebase AI Logic."
+                            text = "Accesso comunale protetto; assistente AI esterno soggetto a disponibilità e verifica delle risposte."
                         )
                     }
 
@@ -214,7 +214,11 @@ fun AuthScreen(
                                 },
                                 onAuthError = { msg ->
                                     isLoading = false
-                                    errorMessage = msg
+                                    errorMessage = msg + "\n" + when (language.code) {
+                                        "ro" -> "Dacă autentificarea persistă, contactează administratorul pentru verificarea certificatului APK și a configurației Google."
+                                        "en" -> "If sign-in keeps failing, ask the administrator to verify the APK certificate and Google configuration."
+                                        else -> "Se il problema persiste, chiedere al tecnico di verificare il certificato APK e la configurazione Google."
+                                    }
                                 },
                                 scope = scope,
                                 onAuthCancelled = {
