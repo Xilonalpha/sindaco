@@ -149,7 +149,8 @@ private fun XilonCivitasRoot() {
                             currentUserId = uid,
                             userDisplayName = displayName,
                             localDao = db.civicDao(),
-                            authorizedRole = checkNotNull(authorizedRole)
+                            authorizedRole = checkNotNull(authorizedRole),
+                            noticePrefs = app.getSharedPreferences("municipal_notices_$uid", android.content.Context.MODE_PRIVATE)
                         )
                     }
                 }
