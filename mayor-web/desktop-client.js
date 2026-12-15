@@ -17,3 +17,6 @@ if(quick)new MutationObserver(()=>{if(quick.hidden)disconnectDesktop();}).observ
 
 export const listLocal=()=>request('documents',{});
 export const inspectLocal=name=>request('inspect',{name});
+
+export const prepareCase=data=>request('case/prepare',data);
+export const executeCase=data=>request('case/execute',data);
