@@ -6,6 +6,9 @@ import secrets
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from urllib.parse import urlsplit
 from planner import prepare, execute_request
+from bridge import execute, document_path
+from pdf_forms import inspect as inspect_pdf
+from word_forms import inspect as inspect_word
 
 def serve(origin, port):
     parsed = urlsplit(origin)
@@ -48,6 +51,14 @@ def serve(origin, port):
                 data = json.loads(self.rfile.read(size))
                 if self.path == "/health":
                     result = {"status":"ready","version":1}
+                elif self.path == "/documents":
+                    result = execute("list")
+                elif self.path == "/inspect":
+                    name = data["name"]
+                    suffix = document_path(name).suffix.lower()
+                    if suffix not in {".pdf", ".docx"}:
+                        raise ValueError("Formato non supportato")
+                    result = {"fields": inspect_pdf(name) if suffix == ".pdf" else inspect_word(name)}
                 elif self.path in {"/prepare","/execute"}:
                     fn = prepare if self.path == "/prepare" else execute_request
                     result = fn(data["documents"], data.get("values",{}), data.get("print_requested",False))
