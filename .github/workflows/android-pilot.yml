@@ -38,9 +38,15 @@ jobs:
         continue-on-error: true
         run: |
           SDK_ROOT="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
-          python3 deployment/check-google-signing.py app/build/outputs/apk/debug/app-debug.apk --apksigner "$SDK_ROOT/build-tools/36.0.0/apksigner"
+          set -o pipefail
+          "$SDK_ROOT/build-tools/36.0.0/apksigner" verify --print-certs app/build/outputs/apk/debug/app-debug.apk > apk-signing.txt
+          cat apk-signing.txt
+          python3 deployment/check-google-signing.py app/build/outputs/apk/debug/app-debug.apk --apksigner "$SDK_ROOT/build-tools/36.0.0/apksigner" | tee oauth-readiness.txt
       - uses: actions/upload-artifact@v4
         with:
           name: civitas-debug
-          path: app/build/outputs/apk/debug/*.apk
+          path: |
+            app/build/outputs/apk/debug/*.apk
+            apk-signing.txt
+            oauth-readiness.txt
       - run: bash gradlew --continue testDebugUnitTest lintDebug
