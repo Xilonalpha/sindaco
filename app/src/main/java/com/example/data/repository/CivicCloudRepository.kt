@@ -451,8 +451,22 @@ class CivicCloudRepository(
                 }
                 put("updatedAt", FieldValue.serverTimestamp())
             }
-            db.collection("municipalities").document("084011").collection("citizen_reports").document(reportId)
-                .update(payload).await()
+            val municipality = db.collection("municipalities").document("084011")
+            val reportRef = municipality.collection("citizen_reports").document(reportId)
+            val eventRef = municipality.collection("report_workflow").document(reportId).collection("events").document()
+            val event = buildMap<String, Any> {
+                put("actorUid", uid)
+                put("status", newStatus.name)
+                put("reason", reasonClean.take(1000))
+                put("createdAt", FieldValue.serverTimestamp())
+                assignedTo?.trim()?.takeIf { it.isNotBlank() }?.let { put("assignedTo", it.take(160)) }
+                assignedAuthority?.trim()?.takeIf { it.isNotBlank() }?.let { put("assignedAuthority", it.take(160)) }
+                repairEvidenceNote?.trim()?.takeIf { it.isNotBlank() }?.let { put("repairEvidenceNote", it.take(2000)) }
+            }
+            db.batch().apply {
+                update(reportRef, payload)
+                set(eventRef, event)
+            }.commit().await()
             appendAuditLog(
                 uid,
                 "WORKFLOW_${newStatus.name}",
