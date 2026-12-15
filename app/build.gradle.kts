@@ -19,6 +19,10 @@ android {
     versionCode = 1
     versionName = "1.0"
 
+    val gatewayUrl = providers.environmentVariable("CIVITAS_AI_URL").orElse("").get().trim()
+    require(gatewayUrl.isEmpty() || (gatewayUrl.startsWith("https://") && gatewayUrl.none { it.isWhitespace() || it == '"' || it == '\\' })) { "CIVITAS_AI_URL must be an HTTPS URL" }
+    buildConfigField("String", "CIVITAS_AI_URL", "\"$gatewayUrl\"")
+
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
 
@@ -76,6 +80,7 @@ secrets {
   propertiesFileName = ".env"
   defaultPropertiesFileName = ".env.example"
   ignoreList.add("FIREBASE_APPCHECK_DEBUG_TOKEN")
+  ignoreList.add("CIVITAS_AI_URL")
 }
 
 googleServices { missingGoogleServicesStrategy = MissingGoogleServicesStrategy.WARN }
