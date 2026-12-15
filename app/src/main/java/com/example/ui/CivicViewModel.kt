@@ -456,6 +456,23 @@ class CivicViewModel(
             institutionalImports = (institutionalImportsState.value as? CloudUiState.Success)?.data.orEmpty()
         )
 
+        if (trimmed.lowercase(java.util.Locale.ITALIAN) in setOf("priorità operative", "priorita operative", "priorità")) {
+            val state = citizenReportsState.value
+            val answer = if (state is CloudUiState.Success) buildString {
+                appendLine("CODA OPERATIVA — stato documentato, non gravità stimata")
+                for (status in listOf("CONFERMATO", "IN_VERIFICA", "SEGNALATO")) {
+                    val group = state.data.filter { it.moderationStatus == status }
+                    appendLine("$status: ${group.size}")
+                    group.sortedBy { it.observationDate }.take(10).forEach {
+                        appendLine("• ${it.observationDate} | ${it.category} | ${it.address}")
+                    }
+                }
+                appendLine("Ordine per stato e data; verificare urgenza e responsabilità nel Registro.")
+            } else "N/D — registro segnalazioni non disponibile."
+            _aiMessages.value = _aiMessages.value.map { if (it.id == aiMsgId) it.copy(text = answer, isStreaming = false) else it }
+            return
+        }
+
         // Deterministic municipal briefing: no private records leave the device.
         if (trimmed.lowercase(java.util.Locale.ITALIAN).let { it == "briefing" || it == "briefing del sindaco" || it == "situazione comunale" }) {
             val reports = citizenReportsState.value
