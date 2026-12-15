@@ -64,24 +64,32 @@ private fun XilonCivitasRoot() {
 
     val user = currentUser
     var authorizedUid by remember(user?.uid) { mutableStateOf<String?>(null) }
+    var authorizedRole by remember(user?.uid) { mutableStateOf<com.example.domain.model.WorkspaceRole?>(null) }
+    var retry by remember(user?.uid) { mutableStateOf(0) }
+    var authError by remember(user?.uid) { mutableStateOf<String?>(null) }
     var checking by remember(user?.uid) { mutableStateOf(user != null && !user.isAnonymous) }
-    LaunchedEffect(user?.uid, user?.isAnonymous) {
+    LaunchedEffect(user?.uid, user?.isAnonymous, retry) {
         if (user != null && !user.isAnonymous) {
             checking = true
+            authorizedUid = null
+            authorizedRole = null
+            authError = null
             try {
                 val claims = user.getIdToken(true).await().claims
                 if (claims["municipalityCode"] == "084011" &&
                     claims["municipalRole"] in setOf("SINDACO", "ASSESSORE", "DIRIGENTE", "TECNICO_COMUNALE", "PROTEZIONE_CIVILE", "OPERATORE", "AUDITOR", "AMMINISTRATORE")) {
+                    authorizedRole = com.example.domain.model.WorkspaceRole.valueOf(claims["municipalRole"] as String)
                     authorizedUid = user.uid
                 }
             } catch (e: CancellationException) { throw e }
-            catch (_: Exception) { authorizedUid = null }
+            catch (e: Exception) { authorizedUid = null; authError = "Verifica non riuscita: ${e.javaClass.simpleName}" }
             finally { checking = false }
         }
     }
     if (user != null && !user.isAnonymous && authorizedUid != user.uid) {
         Column {
-            Text(if (checking) "Verifica autorizzazione comunale..." else "Accesso riservato. Account non autorizzato dal Comune di Canicattì.")
+            Text(if (checking) "Verifica autorizzazione comunale..." else authError ?: "Accesso riservato. Account non autorizzato dal Comune di Canicattì.")
+            Button(enabled = !checking, onClick = { retry++ }) { Text("Riprova verifica") }
             Button(onClick = { showMayorLogin = false; auth.signOut() }) { Text("Torna al portale cittadini") }
         }
         return
@@ -140,7 +148,8 @@ private fun XilonCivitasRoot() {
                             aiRepo = CivicAiRepository(),
                             currentUserId = uid,
                             userDisplayName = displayName,
-                            localDao = db.civicDao()
+                            localDao = db.civicDao(),
+                            authorizedRole = checkNotNull(authorizedRole)
                         )
                     }
                 }
