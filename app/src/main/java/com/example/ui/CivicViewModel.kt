@@ -456,6 +456,32 @@ class CivicViewModel(
             institutionalImports = (institutionalImportsState.value as? CloudUiState.Success)?.data.orEmpty()
         )
 
+        // Deterministic municipal briefing: no private records leave the device.
+        if (trimmed.lowercase(java.util.Locale.ITALIAN).let { it == "briefing" || it == "briefing del sindaco" || it == "situazione comunale" }) {
+            val reports = citizenReportsState.value
+            val problems = problemsState.value
+            val interventions = interventionsState.value
+            val briefing = buildString {
+                appendLine("BRIEFING OPERATIVO — dati disponibili sul dispositivo")
+                if (reports is CloudUiState.Success) {
+                    appendLine("Segnalazioni: ${reports.data.size}")
+                    reports.data.groupingBy { it.moderationStatus }.eachCount().toSortedMap().forEach { (status, count) ->
+                        appendLine("• $status: $count")
+                    }
+                    appendLine("Categorie più segnalate:")
+                    reports.data.groupingBy { it.category }.eachCount().entries.sortedByDescending { it.value }.take(5).forEach {
+                        appendLine("• ${it.key}: ${it.value}")
+                    }
+                } else appendLine("Segnalazioni: N/D — registro non disponibile")
+                appendLine("Criticità registrate: ${if (problems is CloudUiState.Success) problems.data.size.toString() else "N/D"}")
+                appendLine("Interventi registrati: ${if (interventions is CloudUiState.Success) interventions.data.size.toString() else "N/D"}")
+                appendLine("Prossimo passo: verificare le segnalazioni aperte e assegnare gli interventi nel Registro.")
+                appendLine("Sintesi automatica locale, non una verifica tecnica né un ordine di intervento.")
+            }
+            _aiMessages.value = _aiMessages.value.map { if (it.id == aiMsgId) it.copy(text = briefing, isStreaming = false) else it }
+            return
+        }
+
         viewModelScope.launch {
             _aiBusy.value = true
             try {
