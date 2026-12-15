@@ -246,7 +246,7 @@ fun CivicAppShell(
                                 expanded = showRoleMenu,
                                 onDismissRequest = { showRoleMenu = false }
                             ) {
-                                WorkspaceRole.entries.forEach { r ->
+                                listOf(role).forEach { r ->
                                     DropdownMenuItem(
                                         text = { Text(r.labelIt) },
                                         onClick = {
