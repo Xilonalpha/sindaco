@@ -46,6 +46,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import androidx.credentials.CredentialManager
 import com.example.core.firebase.attemptAutoSignIn
 import com.example.core.firebase.onGoogleSignInClicked
@@ -303,6 +306,10 @@ private fun TrustRow(
 @Composable
 private fun PublicSourcesScreen(language: AppLanguage, onBack: () -> Unit) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var loading by remember { mutableStateOf(false) }
+    var results by remember { mutableStateOf(emptyList<com.example.data.remote.ConnectorResult>()) }
+    var failure by remember { mutableStateOf(false) }
     val sources = com.example.domain.model.ModuleCatalog.allSources.filter {
         it.sourceId in setOf("SRC_INGV_FDSNWS", "SRC_OPENMETEO_WEATHER", "SRC_OPENMETEO_AQ", "SRC_COPERNICUS_CDSE", "SRC_OSM_OVERPASS")
     }
@@ -322,6 +329,34 @@ private fun PublicSourcesScreen(language: AppLanguage, onBack: () -> Unit) {
             "en" -> "External source links, not verified 2026 records. Administrative functions require sign-in."
             else -> "Collegamenti a fonti esterne, non dati 2026 già verificati. Le funzioni amministrative richiedono autenticazione."
         })
+        Button(enabled = !loading, onClick = {
+            loading = true
+            failure = false
+            results = emptyList()
+            scope.launch {
+                try {
+                    val connector = com.example.data.remote.RealCivicConnectors()
+                    val config = com.example.core.integrity.MunicipalityRegistry.CANICATTI_084011
+                    results = kotlinx.coroutines.coroutineScope {
+                        listOf(async { connector.fetchIngvSeismic2026(config) }, async { connector.fetchOpenMeteoWeather2026(config) }, async { connector.fetchAirQuality2026(config) }).awaitAll()
+                    }
+                } catch (e: kotlinx.coroutines.CancellationException) { throw e }
+                catch (_: Exception) { failure = true }
+                finally { loading = false }
+            }
+        }) { Text("Aggiorna dati pubblici 2026") }
+        if (loading) CircularProgressIndicator()
+        if (failure) Text("Aggiornamento non riuscito. Nessun dato sostitutivo.")
+        results.forEach { result ->
+            Text(result.sourceId + " — " + result.status.name, style = MaterialTheme.typography.titleMedium)
+            result.errorMessage?.let { Text(it) }
+            Text("Record: " + result.observations.size)
+            result.observations.sortedByDescending { it.observationDate }.take(10).forEach { obs ->
+                Text(obs.observationDate + " — " + obs.evidenceExcerpt)
+                Text(listOfNotNull(obs.originalValue, obs.measurementUnit).joinToString(" ") + " | " + obs.verificationStatus)
+                Text("SHA-256: " + obs.documentHash, style = MaterialTheme.typography.labelSmall)
+            }
+        }
         sources.forEach { source ->
             androidx.compose.material3.OutlinedButton(onClick = {
                 urls[source.sourceId]?.let { url ->
