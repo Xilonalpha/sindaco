@@ -117,7 +117,8 @@ private fun XilonCivitasRoot() {
                             ingestionRepo = CivicIngestionRepository(db.civicDao()),
                             aiRepo = CivicAiRepository(),
                             initialLanguage = preAuthLanguage,
-                            cloudRepo = CivicCloudRepository(FirebaseFirestore.getInstance(app.getString(R.string.firestore_database_id)), context = app.applicationContext)
+                            cloudRepo = CivicCloudRepository(FirebaseFirestore.getInstance(app.getString(R.string.firestore_database_id)), context = app.applicationContext),
+                            scheduleDelivery = { com.example.ui.CitizenReception.schedule(app.applicationContext) }
                         )
                     }
                 }
