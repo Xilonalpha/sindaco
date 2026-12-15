@@ -1,3 +1,4 @@
+import {preparePractice} from './admin-services.js';
 const button=document.getElementById('voiceStart'), status=document.getElementById('voiceStatus'), nav=document.getElementById('quick');
 const Recognition=window.SpeechRecognition||window.webkitSpeechRecognition;
 const commands=[[/\b(segnalazioni|reclami)\b/,'reports'],[/\b(documenti|atti)\b/,'documents'],[/\b(mappa|cartina)\b/,'gis'],[/\b(attività|interventi|assistente)\b/,'center'],[/\b(uffici|servizi)\b/,'services']];
@@ -9,7 +10,7 @@ button.onclick=()=>{
  if(!confirm('Il riconoscimento vocale del browser può usare un servizio esterno. Non pronunciare dati personali o riservati. Continuare?'))return;
  const rec=new Recognition();active=rec;rec.lang='it-IT';rec.continuous=false;rec.interimResults=false;
  rec.onstart=()=>{button.textContent='Interrompi ascolto';status.textContent='Pronuncia: segnalazioni, documenti, mappa, attività oppure uffici.';};
- rec.onresult=e=>{if(nav.hidden||active!==rec)return;const phrase=e.results[0][0].transcript.toLocaleLowerCase('it-IT');const matches=commands.filter(([pattern])=>pattern.test(phrase));if(matches.length!==1){status.textContent='Comando non riconosciuto o ambiguo. Usa il menu.';return;}nav.querySelector('[data-go="'+matches[0][1]+'"]')?.click();status.textContent='Sezione aperta.';};
+ rec.onresult=e=>{if(nav.hidden||active!==rec)return;const phrase=e.results[0][0].transcript.toLocaleLowerCase('it-IT');if(/\b(prepara|preparami|predisponi)\b/.test(phrase)){nav.querySelector('[data-go="services"]')?.click();preparePractice(phrase);status.textContent='Richiesta elaborata.';return;}const matches=commands.filter(([pattern])=>pattern.test(phrase));if(matches.length!==1){status.textContent='Comando non riconosciuto o ambiguo. Usa il menu.';return;}nav.querySelector('[data-go="'+matches[0][1]+'"]')?.click();status.textContent='Sezione aperta.';};
  rec.onerror=()=>{status.textContent='Microfono o riconoscimento non disponibile. Usa il menu.';};
  rec.onend=()=>{if(active===rec)active=null;button.textContent='🎙 Parla con Sindaco';};
  try{rec.start();}catch(e){active=null;status.textContent='Impossibile avviare il microfono.';}
