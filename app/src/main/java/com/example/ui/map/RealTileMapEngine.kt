@@ -27,23 +27,22 @@ enum class MapBasemapStyle(
     val attribution: String,
     val isDark: Boolean
 ) {
-    STRADALE("voyager", "Stradale", "© OpenStreetMap • © CARTO", false),
+    STRADALE("osm", "Stradale", "© OpenStreetMap contributors", false),
     SATELLITE("esri_sat", "Satellite", "© Esri World Imagery", true),
-    TATTICA("dark_matter", "Tattica", "© OpenStreetMap • © CARTO", true);
+    TATTICA("osm_dark", "Tattica", "© OpenStreetMap contributors", true);
 
     fun primaryTileUrl(z: Int, x: Int, y: Int): String {
-        val sub = listOf("a", "b", "c", "d")[((x + y) and 3)]
         return when (this) {
-            STRADALE -> "https://$sub.basemaps.cartocdn.com/rastertiles/voyager/$z/$x/$y@2x.png"
+            STRADALE -> "https://tile.openstreetmap.org/$z/$x/$y.png"
             SATELLITE -> "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/$z/$y/$x"
-            TATTICA -> "https://$sub.basemaps.cartocdn.com/dark_all/$z/$x/$y@2x.png"
+            TATTICA -> "https://tile.openstreetmap.org/$z/$x/$y.png"
         }
     }
 
     fun fallbackTileUrl(z: Int, x: Int, y: Int): String? = when (this) {
-        STRADALE -> "https://tile.openstreetmap.org/$z/$x/$y.png"
+        STRADALE -> null
         SATELLITE -> null
-        TATTICA -> "https://a.basemaps.cartocdn.com/dark_all/$z/$x/$y.png"
+        TATTICA -> null
     }
 }
 
@@ -101,7 +100,7 @@ data class CachedTileLookup(
  */
 class MapTileRepository(context: Context) {
 
-    private val cacheDir = File(context.cacheDir, "map_tiles_v1").apply { mkdirs() }
+    private val cacheDir = File(context.cacheDir, "map_tiles_v2").apply { mkdirs() }
 
     private val memoryCache = object : LruCache<String, ImageBitmap>(140) {}
     private val inFlight = ConcurrentHashMap<String, Boolean>()
@@ -112,7 +111,7 @@ class MapTileRepository(context: Context) {
         .build()
 
     private fun tileKey(style: MapBasemapStyle, z: Int, x: Int, y: Int): String =
-        "${style.id}_${z}_${x}_${y}"
+        "${if (style == MapBasemapStyle.TATTICA) MapBasemapStyle.STRADALE.id else style.id}_${z}_${x}_${y}"
 
     fun getMemoryTile(style: MapBasemapStyle, z: Int, x: Int, y: Int): ImageBitmap? =
         memoryCache.get(tileKey(style, z, x, y))
@@ -157,7 +156,7 @@ class MapTileRepository(context: Context) {
         return try {
             withContext(Dispatchers.IO) {
                 val diskFile = File(cacheDir, "$key.png")
-                if (diskFile.exists() && diskFile.length() > 100L) {
+                if (diskFile.exists() && diskFile.length() > 100L && System.currentTimeMillis() - diskFile.lastModified() < 7L * 24 * 60 * 60 * 1000) {
                     val bmp = BitmapFactory.decodeFile(diskFile.absolutePath)?.asImageBitmap()
                     if (bmp != null) {
                         memoryCache.put(key, bmp)
