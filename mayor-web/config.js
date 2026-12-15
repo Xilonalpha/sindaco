@@ -6,3 +6,5 @@ export const visionModel = ""; // disabled: no external photo transmission
 export const aiGatewayUrl = ""; // same-origin /ai behind authorized HTTPS proxy
 
 export const vapidKey = ""; // authorized Firebase Web Push public key
+
+export const adminPlanUrl = ''; // enable only after same-origin HTTPS gateway deployment
