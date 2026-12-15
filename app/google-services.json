@@ -98,6 +98,14 @@
         {
           "client_id": "816516942774-h3po8qchiuto1nm8025ca7hjrjn55cnm.apps.googleusercontent.com",
           "client_type": 3
+        },
+        {
+          "client_id": "816516942774-trmkbkpjftudg0i0d8473020k94qgen8.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.aistudio.xiloncivitas.krmvqt",
+            "certificate_hash": "fe3a70f40d3a72eb781db1cb26388b15931bbd9e"
+          }
         }
       ],
       "api_key": [
