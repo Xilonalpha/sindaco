@@ -248,7 +248,7 @@ fun NewCitizenReportDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Segnalazione Reale Canicattì (P0)") },
+        title = { Text("Segnalazione — Canicattì (AG)") },
         text = {
             Column(
                 modifier = Modifier.verticalScroll(rememberScrollState()),
@@ -279,15 +279,17 @@ fun NewCitizenReportDialog(
                 }
 
                 Text("Categoria osservazione:", style = MaterialTheme.typography.labelLarge)
-                CitizenCategory.entries.chunked(3).forEach { row ->
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                CitizenCategory.entries.chunked(2).forEach { row ->
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         row.forEach { c ->
                             FilterChip(
+                                modifier = Modifier.weight(1f),
                                 selected = category == c,
                                 onClick = { category = c },
-                                label = { Text(c.labelIt, style = MaterialTheme.typography.labelSmall) }
+                                label = { Text(c.labelIt, style = MaterialTheme.typography.labelSmall, maxLines = 2) }
                             )
                         }
+                        if (row.size == 1) Spacer(Modifier.weight(1f))
                     }
                 }
 
