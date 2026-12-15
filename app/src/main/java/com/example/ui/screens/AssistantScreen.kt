@@ -134,6 +134,11 @@ fun AssistantScreen(
                 label = { Text("Briefing del Sindaco") },
                 enabled = !isBusy
             )
+            AssistChip(
+                onClick = { onAskQuestion("Priorità operative") },
+                label = { Text("Priorità operative") },
+                enabled = !isBusy
+            )
             labels.canonicalQuestions.forEachIndexed { idx, q ->
                 AssistChip(
                     onClick = { if (!isBusy) pending = q },
