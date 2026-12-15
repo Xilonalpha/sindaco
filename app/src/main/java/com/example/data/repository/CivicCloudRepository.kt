@@ -322,8 +322,9 @@ class CivicCloudRepository(
 
             val obsTsRome = draft.observationTimestampRome.trim().ifBlank { IntegrityGuard.realNowRomeIso() }
             val obsDate = draft.observationDate.trim().ifBlank { IntegrityGuard.realTodayRomeIso() }
-            require(IntegrityGuard.isStrictly2026(obsDate) && IntegrityGuard.isStrictly2026(obsTsRome)) {
-                "Data/ora respinta ($obsTsRome): ammesse solo osservazioni reali dell'anno 2026."
+            val observed = java.time.LocalDate.parse(obsDate)
+            require(observed.year in 2020..2099 && !observed.isAfter(java.time.LocalDate.now(java.time.ZoneId.of("Europe/Rome")))) {
+                "Data segnalazione non valida."
             }
             require(draft.description.trim().length in 5..2000) {
                 "La descrizione dell'osservazione reale deve contenere almeno 5 caratteri."
