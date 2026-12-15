@@ -44,6 +44,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -204,7 +205,53 @@ class CivicViewModel(
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000L), emptyMap())
 
+    private val _operationalNotice = MutableStateFlow<String?>(null)
+    val operationalNotice = _operationalNotice.asStateFlow()
+
+    private fun startOperationalMonitoring() {
+        viewModelScope.launch {
+            var previous: Map<String, String>? = null
+            citizenReportsState.collect { state ->
+                if (state is CloudUiState.Success) {
+                    val current = state.data.associate { it.id to it.moderationStatus }
+                    val old = previous
+                    previous = current
+                    if (old != null) {
+                        val added = current.keys.count { it !in old }
+                        val changed = current.count { (id, status) -> id in old && old[id] != status }
+                        if (added > 0 || changed > 0) {
+                            _operationalNotice.value = "Registro: $added nuove segnalazioni, $changed aggiornamenti di stato. Aprire Controllo operativo."
+                        }
+                    }
+                }
+            }
+        }
+        viewModelScope.launch {
+            var previousOverdue: Set<String>? = null
+            while (true) {
+                val state = interventionsState.value
+                if (state is CloudUiState.Success) {
+                    val today = java.time.LocalDate.now(java.time.ZoneId.of("Europe/Rome"))
+                    val overdue = state.data.filter { item ->
+                        item.status != "COMPLETATO" && item.deadlineDate?.let {
+                            runCatching { java.time.LocalDate.parse(it).isBefore(today) }.getOrDefault(false)
+                        } == true
+                    }.map { it.id }.toSet()
+                    val newlyOverdue = overdue - previousOverdue.orEmpty()
+                    previousOverdue = overdue
+                    if (newlyOverdue.isNotEmpty()) {
+                        _operationalNotice.value = "Interventi: ${overdue.size} scadenze superate. Verificare il Registro."
+                    }
+                }
+                kotlinx.coroutines.delay(60_000L)
+            }
+        }
+    }
+
+    fun clearOperationalNotice() { _operationalNotice.value = null }
+
     init {
+        startOperationalMonitoring()
         viewModelScope.launch {
             cloudRepo.ensureOrUpdateProfile(
                 userId = currentUserId,
