@@ -201,7 +201,12 @@ fun CivicAppShell(
             onDismissRequest = { showMunicipalServices = false },
             title = { Text("Uffici e servizi comunali") },
             text = { Column {
-                Text("Consulta competenze, contatti e servizi sul sito istituzionale.")
+                Text("Aree amministrative da verificare con il Comune:")
+                Text("1. Affari Generali e Istituzionali", modifier = Modifier.padding(vertical = 4.dp))
+                Text("2. Tributi e Servizi Finanziari", modifier = Modifier.padding(vertical = 4.dp))
+                Text("3. Servizi Tecnici Territoriali", modifier = Modifier.padding(vertical = 4.dp))
+                Text("4. Servizi alla Città e Tutela Ambientale", modifier = Modifier.padding(vertical = 4.dp))
+                Text("5. Polizia Municipale e Sicurezza Urbana", modifier = Modifier.padding(vertical = 4.dp))
                 TextButton(onClick = {
                     try {
                         context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://www.comune.canicatti.ag.it/it")))
