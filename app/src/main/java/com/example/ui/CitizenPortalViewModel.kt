@@ -18,6 +18,7 @@ import com.example.domain.model.LocationPrecision
 import com.example.domain.model.VerificationStatus
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -73,6 +74,27 @@ class CitizenPortalViewModel(
     val myLocalReports: StateFlow<List<LocalCitizenReportEntity>> = dao.observeLocalCitizenReports()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000L), emptyList())
 
+    private val _municipalReports = MutableStateFlow<List<CitizenReportDoc>>(emptyList())
+    val municipalReports = _municipalReports.asStateFlow()
+    private var trackingJob: kotlinx.coroutines.Job? = null
+
+    private fun trackOwnReports() {
+        val repo = cloudRepo ?: return
+        val user = Firebase.auth.currentUser ?: return
+        if (!user.isAnonymous || trackingJob?.isActive == true) return
+        trackingJob = viewModelScope.launch {
+            try {
+                repo.observeCitizenReports(user.uid).collect { reports ->
+                    _municipalReports.value = if (Firebase.auth.currentUser?.uid == user.uid) reports else emptyList()
+                }
+            } catch (e: CancellationException) { throw e }
+            catch (e: Exception) {
+                _municipalReports.value = emptyList()
+                Log.w(CITIZEN_VM_TAG, "Tracking unavailable", e)
+            }
+        }
+    }
+
     private var lastSubmitMs = 0L
     private val syncMutex = Mutex()
 
@@ -86,6 +108,7 @@ class CitizenPortalViewModel(
                     val auth = Firebase.auth
                     val user = auth.currentUser ?: withTimeout(15000L) { auth.signInAnonymously().await().user } ?: return@withLock
                     if (!user.isAnonymous) return@withLock
+                    trackOwnReports()
                     for (report in pending) {
                         val result = withTimeout(30000L) { repo.createCitizenReport(user.uid, report.toCitizenReportDoc()) }
                         if (result.isSuccess) {
@@ -110,6 +133,7 @@ class CitizenPortalViewModel(
 
     init {
         refreshPublicOpenData()
+        trackOwnReports()
         syncPendingReports()
     }
 
