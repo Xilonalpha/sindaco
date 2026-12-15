@@ -77,11 +77,16 @@ class CitizenPortalViewModel(
     private val _municipalReports = MutableStateFlow<List<CitizenReportDoc>>(emptyList())
     val municipalReports = _municipalReports.asStateFlow()
     private var trackingJob: kotlinx.coroutines.Job? = null
+    private var trackingUid: String? = null
 
     private fun trackOwnReports() {
         val repo = cloudRepo ?: return
         val user = Firebase.auth.currentUser ?: return
-        if (!user.isAnonymous || trackingJob?.isActive == true) return
+        if (!user.isAnonymous) return
+        if (trackingUid == user.uid && trackingJob?.isActive == true) return
+        trackingJob?.cancel()
+        _municipalReports.value = emptyList()
+        trackingUid = user.uid
         trackingJob = viewModelScope.launch {
             try {
                 repo.observeCitizenReports(user.uid).collect { reports ->
@@ -107,9 +112,13 @@ class CitizenPortalViewModel(
                     if (pending.isEmpty()) return@withLock
                     val auth = Firebase.auth
                     val user = auth.currentUser ?: withTimeout(15000L) { auth.signInAnonymously().await().user } ?: return@withLock
-                    if (!user.isAnonymous) return@withLock
+                    if (!user.isAnonymous) {
+                        _feedback.value = "Invio sospeso durante l'accesso municipale."
+                        return@withLock
+                    }
                     trackOwnReports()
                     for (report in pending) {
+                        if (auth.currentUser?.uid != user.uid || auth.currentUser?.isAnonymous != true) break
                         val result = withTimeout(30000L) { repo.createCitizenReport(user.uid, report.toCitizenReportDoc()) }
                         if (result.isSuccess) {
                             dao.markLocalCitizenReportSynced(report.localId)
@@ -171,10 +180,10 @@ class CitizenPortalViewModel(
             try {
                 val res = aiRepo.analyzePhotoEvidence(bitmap, categoryLabel)
                 _photoTriageState.value = PhotoTriageUiState.Done(res)
-            } catch (e: CancellationException) {
-                throw e
             } catch (e: TimeoutCancellationException) {
                 _photoTriageState.value = PhotoTriageUiState.Error("Timeout analisi visiva AI. Puoi inviare comunque la segnalazione.")
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 Log.w(CITIZEN_VM_TAG, "Citizen photo AI analysis failed", e)
                 _photoTriageState.value = PhotoTriageUiState.Error("Analisi visiva AI non disponibile al momento: procedi con l'invio.")
@@ -192,7 +201,7 @@ class CitizenPortalViewModel(
             try {
                 val addr = draft.address.trim()
                 val desc = draft.description.trim()
-                if (addr.length < 3 || desc.length < 5) {
+                if (addr.length !in 3..240 || desc.length !in 5..2000) {
                     _feedback.value = "Inserisci via/zona reale e una descrizione di almeno 5 caratteri."
                     return@launch
                 }
@@ -213,7 +222,7 @@ class CitizenPortalViewModel(
                     IntegrityGuard.realTodayRomeIso()
                 }
                 val tsRome = draft.observationTimestampRome.ifBlank { IntegrityGuard.realNowRomeIso() }
-                val localId = "cit_${UUID.randomUUID().toString().take(10)}"
+                val localId = "cit_${UUID.randomUUID().toString()}"
                 val hash = IntegrityGuard.sha256("${draft.category}|$desc|$addr|$dateRome|$tsRome")
 
                 val entity = LocalCitizenReportEntity(
