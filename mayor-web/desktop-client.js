@@ -14,3 +14,6 @@ export const prepareLocal=(documents,values,print_requested=false)=>request('pre
 export const executeLocal=(documents,values,print_requested=false)=>request('execute',{documents,values,print_requested});
 const quick=document.getElementById('quick');
 if(quick)new MutationObserver(()=>{if(quick.hidden)disconnectDesktop();}).observe(quick,{attributes:true,attributeFilter:['hidden']});
+
+export const listLocal=()=>request('documents',{});
+export const inspectLocal=name=>request('inspect',{name});
