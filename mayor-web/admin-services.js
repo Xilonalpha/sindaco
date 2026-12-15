@@ -62,3 +62,19 @@ function procedure(card,office,title,url){
 function render(){list.replaceChildren();const q=norm(input.value.trim());const terms=q.split(/\s+/).filter(Boolean);const rows=services.filter(s=>!q||terms.some(t=>t.length>=3&&norm(s.slice(0,3).join(' ')).includes(t)));add(list,'p',rows.length+' servizi trovati');for(const [office,title,keywords,url,note] of rows){const a=add(list,'article','');add(a,'h3',title);add(a,'p',office);add(a,'p',note);const link=add(a,'a','Consulta il portale istituzionale');link.href=url;link.target='_blank';link.rel='noopener noreferrer';procedure(a,office,title,url);}if(!rows.length)add(list,'p','Nessun servizio trovato. Prova una parola chiave o consulta il sito comunale.');}
 input.addEventListener('input',render);document.getElementById('adminReset').onclick=()=>{input.value='';render();input.focus();};render();
 new MutationObserver(()=>{if(document.getElementById('quick').hidden){input.value='';render();}}).observe(document.getElementById('quick'),{attributes:true,attributeFilter:['hidden']});
+
+export function preparePractice(query){
+ const q=norm(query);
+ const matches=services.filter(([office,title,keywords])=>keywords.split(' ').some(k=>k.length>=4&&new RegExp('\\b'+k+'\\b').test(q)));
+ const output=document.getElementById('practiceOutput');output.replaceChildren();
+ if(matches.length!==1){add(output,'p',matches.length?'Specificare una sola pratica.':'Pratica non riconosciuta. Indicare il tipo di procedimento.');return;}
+ const [office,title,,url,note]=matches[0];
+ add(output,'h3','Fascicolo preparatorio: '+title);add(output,'p',office);add(output,'p',note);
+ const forms=directForms[title]||[];
+ const selected=title==='Cambio di residenza'&&/rumen|romena|romeno|comunitario|unione europea/.test(q)&&!/extra|non comunitario/.test(q)?forms.filter(([label])=>!label.includes('extra UE')):forms;
+ const files=add(output,'ul','');for(const [label,href] of selected){const a=add(add(files,'li',''),'a',label);a.href=href;a.target='_blank';a.rel='noopener noreferrer';}
+ if(!selected.length)add(output,'p','Moduli individuali non ancora verificati: consultare la fonte ufficiale.');
+ procedure(output,office,title,url);
+ add(output,'p','Fascicolo preliminare: moduli non compilati. Verificare requisiti aggiornati e documenti del cittadino nel sistema autorizzato.');
+}
+document.getElementById('preparePractice').onclick=()=>preparePractice(document.getElementById('practiceRequest').value);
