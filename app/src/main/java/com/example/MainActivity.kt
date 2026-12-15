@@ -77,7 +77,7 @@ private fun XilonCivitasRoot() {
             try {
                 val claims = user.getIdToken(true).await().claims
                 if (claims["municipalityCode"] == "084011" &&
-                    claims["municipalRole"] in setOf("SINDACO", "ASSESSORE", "DIRIGENTE", "TECNICO_COMUNALE", "PROTEZIONE_CIVILE", "OPERATORE", "AUDITOR", "AMMINISTRATORE")) {
+                    claims["municipalRole"] in setOf("SINDACO", "AMMINISTRATORE")) {
                     authorizedRole = com.example.domain.model.WorkspaceRole.valueOf(claims["municipalRole"] as String)
                     authorizedUid = user.uid
                 }
@@ -88,7 +88,7 @@ private fun XilonCivitasRoot() {
     }
     if (user != null && !user.isAnonymous && authorizedUid != user.uid) {
         Column {
-            Text(if (checking) "Verifica autorizzazione comunale..." else authError ?: "Accesso riservato. Account non autorizzato dal Comune di Canicattì.")
+            Text(if (checking) "Verifica autorizzazione comunale..." else authError ?: "Accesso riservato al Sindaco e all’amministratore tecnico. Il personale comunale utilizza Sindaco Web.")
             Button(enabled = !checking, onClick = { retry++ }) { Text("Riprova verifica") }
             Button(onClick = { showMayorLogin = false; auth.signOut() }) { Text("Torna al portale cittadini") }
         }
