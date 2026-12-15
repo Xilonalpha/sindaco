@@ -22,6 +22,6 @@ dependencyResolutionManagement {
   }
 }
 
-rootProject.name = "Xilon Civitas"
+rootProject.name = "Sindaco"
 
 include(":app")
