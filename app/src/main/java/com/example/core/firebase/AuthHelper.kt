@@ -130,7 +130,7 @@ fun onGoogleSignInClicked(
             }
         } catch (e: GetCredentialCancellationException) {
             Log.w("Auth", "Google Sign-In flow cancelled or dismissed: ${e.message}", e)
-            onAuthCancelled()
+            onAuthError("Accesso Google annullato o interrotto dal provider. Riprovare; se persiste, verificare configurazione OAuth e certificato APK.")
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
