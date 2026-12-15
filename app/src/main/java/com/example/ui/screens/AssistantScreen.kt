@@ -142,6 +142,11 @@ fun AssistantScreen(
                 label = { Text("Priorità operative") },
                 enabled = !isBusy
             )
+            AssistChip(
+                onClick = { onAskQuestion("Proposte operative") },
+                label = { Text("Proposte operative") },
+                enabled = !isBusy
+            )
             labels.canonicalQuestions.forEachIndexed { idx, q ->
                 AssistChip(
                     onClick = { if (!isBusy) pending = q },
@@ -258,7 +263,10 @@ fun AssistantScreen(
                 onClick = {
                     val q = inputText.trim()
                     if (q.isNotBlank() && !isBusy) {
-                        pending = q
+                        if (q.lowercase(java.util.Locale.ITALIAN) in setOf("briefing", "briefing del sindaco", "situazione comunale", "priorità operative", "priorita operative", "priorità", "proposte operative")) {
+                            inputText = ""
+                            onAskQuestion(q)
+                        } else pending = q
                     }
                 },
                 enabled = !isBusy && inputText.isNotBlank(),
