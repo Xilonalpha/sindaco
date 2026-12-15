@@ -1,0 +1,6 @@
+{
+  "name": "Xilon Civitas",
+  "description": "Piattaforma municipale operativa Digital Twin 2026 per il Comune di Canicattì (ISTAT 084011) con ingestione dati reali 2026, GIS territoriale, 40 moduli tematici, registro criticità, segnalazioni cittadine e assistente AI verificabile.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,2 @@
+import assert from 'node:assert/strict';import {briefing,newConfirmed} from '../mayor-web/briefing.js';
+assert.match(briefing([],[]),/aperte: 0/);assert.match(briefing([{category:'acqua',moderationStatus:'RISOLTO'}],[]),/aperte: 0/);assert.match(briefing([{category:'acqua'}],[{status:'COMPLETATO'}]),/acqua: 1/);assert.equal(newConfirmed(new Map(),[{id:'a',moderationStatus:'CONFERMATO'}]).length,0);assert.equal(newConfirmed(new Map([['a','IN_VERIFICA']]),[{id:'a',moderationStatus:'CONFERMATO'}]).length,1);console.log('5 assertions PASS');

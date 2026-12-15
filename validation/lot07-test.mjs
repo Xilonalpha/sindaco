@@ -1,0 +1,2 @@
+import assert from 'node:assert/strict';import {evidence,assistantPrompt} from '../mayor-web/assistant-core.js';
+const r=[{id:'a',category:'acqua',moderationStatus:'CONFERMATO'},{id:'b',category:'acqua',moderationStatus:'IN_VERIFICA'}];const e=evidence('acqua',r,[],[{id:'old',referenceYear:2025},{id:'new',referenceYear:2026,title:'acqua'}]);assert.equal(e.length,2);assert.equal(e[0].id,'R:a');assert(!e.some(x=>x.id==='R:b'));assert(!e.some(x=>x.id==='D:old'));assert(JSON.parse(assistantPrompt('acqua',e)).evidence.length===2);console.log('5/5 PASS');

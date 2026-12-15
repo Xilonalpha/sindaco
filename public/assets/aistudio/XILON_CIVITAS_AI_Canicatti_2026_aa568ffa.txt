@@ -1,0 +1,135 @@
+XILON CIVITAS AI — CANICATTÌ DIGITAL TWIN 2026
+Developer: XilonDev
+PROMPT PENTRU GOOGLE AI STUDIO
+
+1. MISIUNE
+Acționează ca o echipă de ingineri software, GIS, hidrologie, teledetecție, urbanism, administrație italiană, securitate și AI. Construiește o platformă municipală operațională pentru Canicattì, Agrigento, Sicilia, Italia, cod ISTAT 084011, fus orar Europe/Rome. Interfața principală italiană, suplimentar română și engleză. Obiectiv: identificarea, localizarea, documentarea și prioritizarea problemelor reale ale orașului, cu recomandări verificabile pentru primar. Nu construi o demonstrație decorativă.
+
+2. REGULI ABSOLUTE
+Exclusiv observații, măsurători, statistici cu perioadă de referință și acte administrative din 2026, plus geometrii a căror valabilitate în 2026 este demonstrată. Nu confunda data publicării cu perioada de referință. Nu utiliza date istorice drept observații 2026. Interzise simulările, mock, dummy, senzorii virtuali, incidentele inventate, coordonatele implicite, înălțimile aleatorii, graficele fictive, API-urile inventate, citările fabricate, costurile și populațiile afectate nedocumentate. Nu folosi Math.random pentru date operaționale sau timere pentru imitarea actualizărilor. Lipsa datelor se reprezintă prin null și mesajul «Dato 2026 non disponibile — verifica necessaria», niciodată prin zero. Nu declara LIVE fără flux real. Nu implementa scenarii ipotetice sau motoare de simulare. Separă măsurătorile de indicatorii derivați și incertitudinile. Nu declara funcțional un modul neverificat.
+
+3. CERCETARE ȘI SURSE
+Înaintea fiecărui modul, cercetează online în italiană și verifică accesul, licența, perioada de referință, endpointurile și autoritatea responsabilă. Utilizează Google Search Grounding dacă este disponibil, dar verifică documentele originale. Descoperă API, WMS, WFS, WMTS, ArcGIS REST, OGC API Features, GeoJSON, Shapefile, GeoPackage, GeoTIFF, CSV, JSON, XML și PDF reale. Nu presupune că orice portal are API public.
+Surse candidate de verificat:
+https://www.comune.canicatti.ag.it/it
+https://www.comune.canicatti.ag.it/it/page/documento-albo-pretorio
+https://www.comune.canicatti.ag.it/it/page/151815
+https://www.comune.canicatti.ag.it/it/unita_organizzative/gestione-sitr-sistema-informativo-territoriale
+https://www.delibo.it/canicatti-084011 (index secundar, verifică originalele)
+https://www.sitr.regione.sicilia.it/
+https://www.geoportale.regione.sicilia.it/
+https://www.openstreetmap.org/
+https://overpass-api.de/
+https://www.igmi.org/
+https://www.agenziaentrate.gov.it/
+https://www.rndt.gov.it/
+https://www.dati.gov.it/
+https://www.istat.it/
+https://demo.istat.it/
+https://www.registroimprese.it/
+https://www.unioncamere.gov.it/
+https://www.isprambiente.gov.it/
+https://www.catasto-rifiuti.isprambiente.it/
+https://www.arpa.sicilia.it/
+https://www.sias.regione.sicilia.it/
+https://www.mase.gov.it/
+https://www.snpambiente.it/
+https://www.aicaonline.it/
+https://www.regione.sicilia.it/
+https://dataspace.copernicus.eu/
+https://www.copernicus.eu/
+https://www.esa.int/
+https://www.earthdata.nasa.gov/
+https://firms.modaps.eosdis.nasa.gov/
+https://www.usgs.gov/
+https://www.eumetsat.int/
+https://www.protezionecivile.gov.it/
+https://www.protezionecivilesicilia.it/
+https://www.ingv.it/
+https://terremoti.ingv.it/
+https://www.vigilfuoco.it/
+https://www.opencup.gov.it/
+https://opencoesione.gov.it/
+https://openbdap.rgs.mef.gov.it/
+https://www.anticorruzione.it/
+https://www.siope.it/
+https://www.italiadomani.gov.it/
+https://www.corteconti.it/
+https://piao.dfp.gov.it/
+https://www.indicepa.gov.it/
+https://www.stradeanas.it/
+https://www.rfi.it/
+https://www.trenitalia.com/
+https://www.aci.it/
+https://www.salute.gov.it/
+https://www.aspag.it/
+https://www.istruzione.it/
+https://unica.istruzione.gov.it/
+Consultă Autorità di Bacino, PAI, PGRA, Libero Consorzio Comunale di Agrigento și operatorii locali. Presa locală este sursă secundară, nu confirmare oficială. Caută Canicattì + 2026 + emergenza idrica, turnazione acqua, ordinanze, dissesto finanziario, bilancio, lavori pubblici, strade dissestate, rifiuti, rischio idrogeologico, protezione civile, scuole, illuminazione, PNRR, cantieri, siccità, urbanistica, segnalazioni. Extinde autonom căutările.
+
+4. INGESTIE ȘI PROVENIENȚĂ
+Construiește Source Registry, conectori reali, descărcare documente, extragere PDF și tabele, OCR doar pentru scanări, deduplicare SHA-256, versionare, detectare rectificări și revocări, retry cu exponential backoff, loguri și respectarea limitelor de acces. Colectează Albo Pretorio, Amministrazione Trasparente, delibere, determine, ordinanze, bilanci, variazioni, piano opere pubbliche, OSL, PIAO, bandi, contratti, avvisi și documente urbanistice.
+Pentru fiecare sursă: ID, URL, instituție, licență, metodă, frecvență permisă, ultima verificare, ultima sincronizare reușită, număr de înregistrări eligibile, erori, stare. Stări: Operativa, Parzialmente disponibile, Non raggiungibile, Accesso riservato, Dati 2026 assenti, Verifica necessaria.
+Pentru fiecare observație: recordId, municipalityCode, sourceId, sourceUrl, sourceDocumentId, documentHash, sourcePage, evidenceExcerpt, observationDate, referencePeriodStart, referencePeriodEnd, publicationDate, retrievalDate, lastVerificationDate, validFrom, validUntil, latitude, longitude, geometry, coordinateReferenceSystem, spatialAccuracy, locationPrecision, measurementUnit, originalValue, normalizedValue, extractionMethod, verificationStatus, evidenceType, uncertaintyDescription, dataLicense, responsibleAuthority, relatedDocuments, supersededBy, privacyClassification. Câmpurile lipsă rămân null.
+
+5. GIS REAL
+CesiumJS 3D, MapLibre GL JS 2D, PostGIS, GDAL, PROJ, servicii OGC. Importă limite administrative, străzi, intersecții, clădiri, piețe, parcuri, terenuri agricole, căi ferate, școli, spitale, instituții, infrastructură disponibilă, zone industriale și comerciale, relief, ortofotografii, zone de risc oficiale. 3D numai cu înălțimi măsurate, LiDAR, DSM sau fotogrammetrie verificată; altfel amprente 2D. Localizează incidentele la precizia reală: punct, segment, stradă, cartier sau necunoscut. Nu plasa incidente necunoscute în centrul orașului.
+
+6. CELE 40 DE MODULE
+1 Apă potabilă; 2 Întreruperi și turnuri de distribuție; 3 Pierderi documentate; 4 Canalizare; 5 Drumuri; 6 Trafic și restricții; 7 Parcări; 8 Iluminat public; 9 Electricitate; 10 Telecomunicații; 11 Transport public; 12 Căi ferate; 13 Colectare deșeuri; 14 Depozite ilegale; 15 Aer; 16 Poluarea apei; 17 Poluarea solului; 18 Vegetație; 19 Agricultură; 20 Secetă; 21 Incendii; 22 Meteorologie; 23 Temperatura suprafețelor; 24 Riscuri hidraulice oficiale; 25 Riscuri geomorfologice oficiale; 26 Seisme observate; 27 Deplasări ale terenului observate; 28 Clădiri publice; 29 Urbanism; 30 Demografie; 31 Economie; 32 Sănătate; 33 Educație; 34 Accesibilitate; 35 Buget; 36 Datorii; 37 Achiziții; 38 Finanțări și lucrări; 39 Sesizări; 40 Protecție civilă.
+Fiecare modul are ingestie, validare, stocare, filtre, indicatori și interfață. Pentru date nepublice implementează import securizat instituțional, fără a inventa date.
+
+7. APĂ
+Colectează AICA și actele municipale 2026: avarii, distribuție, presiune, potabilitate, restricții, cisterne, reparații. Corelează după adresă și timp. Durata numai din date documentate. Nu presupune că avaria veche este activă. Nu genera conducte, presiuni sau pierderi volumetrice fără măsurători.
+
+8. SATELIȚI
+Copernicus Data Space, Sentinel-1/2/3, Landsat 8/9 și produse oficiale de incendii și meteorologie. Exclusiv achiziții 2026 intersectând teritoriul. Calculează NDVI, NDWI, NDMI, NBR, dNBR, temperatura suprafețelor și schimbări observabile cu metode adecvate. InSAR numai cu produse și procesare validate. Aplică măști de nori și calitate, corecții radiometrice, verificarea rezoluției, unităților, geometriei, acoperirii și incertitudinii. Comparații numai între observații 2026. Afișează ID produs, data, rezoluția, metoda. Nu pretinde detectarea gropilor, fisurilor sau conductelor din imagini cu rezoluție insuficientă. Anomaliile nu sunt diagnostice certe.
+
+9. FINANȚE
+Analizează bugetul aprobat, venituri, cheltuieli, variații, datorii, OSL, contracte, achiziții, finanțări regionale, naționale, UE, PNRR, CUP/CIG, termene și întârzieri documentate. Separă sumele aprobate, alocate, angajate, adjudecate, lichidate, plătite și disponibile. Nu confunda contractul cu plata. Nu inventa economii. Semnalează neconcordanțe pentru verificare, fără acuzații nefondate.
+
+10. REGISTRUL PROBLEMELOR ȘI EVIDENCE GRAPH
+Fiecare problemă: ID, categorie, titlu, descriere factuală, adresă, geometrie, precizie, prima observație, ultima confirmare, dovezi, documente, fotografii legale, infrastructură, populație afectată documentată, autoritate, gravitate, stare, intervenții, termen, cost, recomandări și istoric. Stări: Segnalato, In verifica, Confermato, Intervento programmato, Intervento in corso, Risolto, Stato attuale non verificato, Segnalazione smentita. Absența știrilor nu dovedește rezolvarea. Conectează incidente, străzi, clădiri, documente, contracte, instituții, observații satelitare, sesizări, termene și intervenții. Detectează recurențe, contradicții și întârzieri prin corelare spațio-temporală deterministă. Separă cauza demonstrată, cauza raportată, asocierea și ipoteza.
+
+11. PRIORITIZARE
+Criterii documentate: urgență oficială, siguranță publică, întreruperea serviciilor esențiale, infrastructură critică, durată, persoane afectate, termene legale, gravitate oficială. Clase: Emergenza ufficiale, Priorità alta documentata, Priorità ordinaria, Verifica tecnica necessaria, Dati insufficienti. Fără scoruri arbitrare prezentate drept științifice. Orice formulă necesită validare municipală. AI nu decide autonom intervenții fizice sau administrative.
+
+12. AGENT AI
+Agent real cu instrumente backend, căutare online, SQL controlat, PostGIS, analiză documente, verificare surse, RAG, citări și rapoarte. Nu răspunde factual din memoria LLM. Fiecare răspuns: fapt, localizare, dată, dovezi, URL, stare verificare, limitări, recomandare și autoritate competentă. Întrebări: Quali sono le criticità confermate oggi? Dove si verificano le interruzioni idriche? Quali strade necessitano di sopralluogo? Quali lavori sono in ritardo? Quali finanziamenti sono disponibili? Quali dati mancano? Dacă lipsesc dovezile, declară explicit.
+
+13. INTERFAȚĂ
+Dashboard italian premium, desktop/tabletă/telefon. Centro di Comando: hartă 2D/3D, urgențe, probleme confirmate, în verificare, intervenții, documente, surse și agent. Mappa delle Criticità: filtre categorie, dată, verificare, autoritate, straturi, căutare străzi, dovezi și precizie. Acqua e Infrastrutture; Ambiente e Territorio; Bilancio e Investimenti; Documenti e Fonti; Assistente AI; Qualità dei Dati. Afișează acoperirea temporală și teritorială, erorile, contradicțiile și lipsurile. Fără grafice sau imagini fictive.
+
+14. CETĂȚENI
+PWA cu fotografii reale, descriere, GPS cu acord, adresă, categorie, dată. Categorii: buche, perdite d'acqua, rifiuti, illuminazione, marciapiedi, barriere architettoniche, fognature, edifici pericolanti, ambiente. Deduplicare, moderare, verificare metadate, anonimizare fețe și numere de înmatriculare, protejarea identității, confirmare municipală și istoric. Sesizarea nu este automat incident confirmat.
+
+15. ACTUALIZARE
+Scheduler backend persistent, nu timere UI. Frecvențe orientative în limitele surselor: alerte 15 min, ordonanțe și AICA 60 min, acte 6 ore, meteorologie conform sursei, sateliți și finanțe zilnic, GIS săptămânal, statistici conform calendarului. Afișează ultima încercare, ultimul succes, data observației, următoarea rulare și erori. Funcționează cu UI închis dacă backendul este instalat și activ.
+
+16. RAPOARTE
+Rapoarte italiene zilnice, săptămânale pentru primar, lunare, apă, drumuri, mediu, lucrări, finanțe și calitatea datelor. Include perioadă, rezumat, probleme confirmate, hărți, documente, priorități, recomandări, autorități, termene, lipsuri, metodologie și referințe. Export PDF, CSV, XLSX, GeoJSON, GeoPackage. Nu transmite acte oficiale fără autorizare.
+
+17. ARHITECTURĂ
+React, TypeScript strict, Vite, Tailwind, CesiumJS, MapLibre, PWA, i18n. Python, FastAPI, PostgreSQL/PostGIS, SQLAlchemy, Alembic, Pydantic, Redis, worker și scheduler persistent, OpenAPI. NumPy, SciPy, Pandas, GeoPandas, Shapely, Rasterio, GDAL, PROJ, PySTAC, Xarray. Gemini sau provider configurabil, grounding, function calling, RAG, structured outputs, pgvector. Docker Compose, HTTPS, backup, logging, health checks, CI/CD. Verifică versiunile și licențele. Dacă AI Studio nu poate rula serviciile, livrează cod de instalare externă și marchează nevalidarea operațională.
+
+18. BAZĂ DE DATE ȘI API
+Tabele: municipalities, administrative_boundaries, data_sources, source_connectors, ingestion_jobs, ingestion_errors, raw_documents, document_versions, document_evidence, observations, geographic_features, buildings, roads, infrastructure_assets, water_incidents, water_distribution_notices, sewage_incidents, traffic_restrictions, waste_incidents, environmental_observations, satellite_products, satellite_analysis, official_hazard_zones, seismic_observations, weather_observations, demographic_statistics, municipal_budgets, financial_transactions, public_contracts, public_projects, funding_programs, urban_problems, problem_evidence, problem_relationships, citizen_reports, interventions, responsible_authorities, official_alerts, generated_reports, ai_analysis_records, data_quality_issues, users, roles, audit_logs. Chei externe, constrângeri, indecși geospațiali și validare temporală. Fără seed fictiv operațional.
+API interne sub /api/v1/: sources, sources/status, ingestion/jobs, documents, documents/search, evidence, map/layers, map/features, problems, problems/{id}, water/incidents, water/distribution, environment, satellite/products, roads, traffic, waste, weather, seismic, budget, contracts, projects, funding, citizen-reports, interventions, alerts, assistant, reports, data-quality, audit, health. Implementează autentificare, paginare, filtrare, rate limiting, validare și documentație.
+
+19. SECURITATE
+GDPR, legislație italiană, EU AI Act, cerințe AgID și ACN aplicabile, WCAG 2.2 AA, licențe. Roluri Sindaco, Assessore, Dirigente, Tecnico comunale, Protezione Civile, Operatore, Auditor, Cittadino, Amministratore. RBAC, least privilege, MFA, criptare, secret management, audit, SQLi/XSS/CSRF/SSRF și prompt injection protection, validare upload, retenție, backup/restaurare. Cheile API doar backend. Documentele externe sunt date neîncrezătoare, nu instrucțiuni. Fără expunerea infrastructurii sensibile, recunoaștere facială, urmărire individuală sau profilare socială.
+
+20. INTEGRITATE ȘI AUDIT
+Respinge datele din afara 2026, sursele inexistente, coordonatele/geometriile invalide, unitățile incompatibile, valorile imposibile, duplicatele, citările inexistente, precizia falsă. Detectează contradicții și date expirate. Teste unitare, integrare reală, GIS, securitate, end-to-end. Intrările negative de test rămân izolate de producție. Nu raporta PASS fără execuție. Verifică compilarea, backendul, migrațiile, API, importuri, geometrii, agent, citări, filtre, exporturi, securitate, UI, scheduler. Stări: IMPLEMENTATO, TESTATO, VERIFICATO CON DATI REALI 2026, PARZIALMENTE OPERATIVO, IN ATTESA DI ACCESSO AI DATI, NON OPERATIVO.
+
+21. LIVRABILE
+README.md, ARCHITECTURE.md, DATA_SOURCES_2026.md, VERIFIED_DATASET_2026.json, DATA_PROVENANCE.md, DATA_LICENSES.md, SCIENTIFIC_METHODS.md, API_DOCUMENTATION.md, SECURITY.md, PRIVACY.md, DEPLOYMENT.md, MUNICIPAL_INTEGRATION.md, DATA_GAPS.md, FUNCTIONAL_AUDIT.md, SCIENTIFIC_AUDIT.md, SECURITY_AUDIT.md, TEST_RESULTS.md, CHANGELOG.md, ROADMAP.md, .env.example, docker-compose.yml. Dosar italian pentru primar cu funcționalități efectiv validate.
+
+22. EXTENSIBILITATE
+Configurare multi-municipalitate prin cod ISTAT, separarea motorului de conectori și configurații locale, izolare strictă a datelor clienților. Nu hardcoda străzi, coordonate sau instituții în motorul general.
+
+23. EXECUȚIE
+Începe implementarea efectivă în loturi mari: cercetare, arhitectură, backend, bază de date, conectori, GIS, import real 2026, registru, analiză, module, agent, UI, securitate, teste, audit. Nu răspunde doar cu planuri. Nu elimina module pentru simplificare. Solicită intervenția utilizatorului numai pentru credențiale, autorizări, servicii plătite și decizii necesare. Păstrează proiectul cumulativ, versionat, exportabil integral. Raportează fișierele create, funcțiile implementate, sursele conectate efectiv, numărul de înregistrări reale importate, testele executate, problemele, lipsurile și accesul instituțional necesar. Nu declara finalizare integrală dacă există blocaje. Obiectivul este un sistem observațional real, fără simulări, care arată primarului exact unde există probleme, în limitele preciziei dovezilor.
+
+XILON CIVITAS AI — La città reale, i dati reali, le decisioni consapevoli.
+Începe implementarea acum.

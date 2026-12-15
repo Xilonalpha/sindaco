@@ -1,0 +1,14 @@
+[Unit]
+Description=Civitas public source discovery
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/civitas/monitoring
+ExecStart=/usr/bin/python3 /opt/civitas/monitoring/probe.py
+ExecStart=/usr/bin/python3 /opt/civitas/monitoring/discover.py
+ExecStart=/usr/bin/python3 /opt/civitas/monitoring/archive_documents.py
+ExecStart=/usr/bin/python3 /opt/civitas/monitoring/extract_documents.py
+User=civitas
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ReadWritePaths=/opt/civitas/monitoring

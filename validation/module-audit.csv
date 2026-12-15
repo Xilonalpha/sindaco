@@ -1,0 +1,41 @@
+id,module,declared_sources,unknown_sources,static_evidence_path,live_verified
+1,Acqua potabile,SRC_AICA;SRC_COMUNE_ALBO;SRC_ASP_AG,,Generic source probe / GIS / institutional or citizen workflow; dedicated measurement not established,NO
+2,Interruzioni e turni idrici,SRC_AICA;SRC_COMUNE_ALBO,,Generic source probe / GIS / institutional or citizen workflow; dedicated measurement not established,NO
+3,Perdite idriche documentate,SRC_AICA;SRC_COMUNE_ALBO,,Generic source probe / GIS / institutional or citizen workflow; dedicated measurement not established,NO
+4,Fognature,SRC_AICA;SRC_COMUNE_ALBO,,Generic source probe / GIS / institutional or citizen workflow; dedicated measurement not established,NO
+5,Strade e pavimentazioni,SRC_OSM_OVERPASS;SRC_COMUNE_ALBO;SRC_ANAS,,Generic source probe / GIS / institutional or citizen workflow; dedicated measurement not established,NO
+6,Traffico e restrizioni,SRC_COMUNE_ALBO;SRC_OSM_OVERPASS,,Generic source probe / GIS / institutional or citizen workflow; dedicated measurement not established,NO
+7,Parcheggi,SRC_OSM_OVERPASS;SRC_COMUNE_ALBO,,Generic source probe / GIS / institutional or citizen workflow; dedicated measurement not established,NO
+8,Illuminazione pubblica,SRC_COMUNE_ALBO,,Generic source probe / GIS / institutional or citizen workflow; dedicated measurement not established,NO
+9,Energia elettrica,SRC_COMUNE_ALBO,,Generic source probe / GIS / institutional or citizen workflow; dedicated measurement not established,NO
+10,Telecomunicazioni,SRC_COMUNE_ALBO,,Generic source probe / GIS / institutional or citizen workflow; dedicated measurement not established,NO
+11,Trasporto pubblico,SRC_OSM_OVERPASS;SRC_COMUNE_ALBO,,Generic source probe / GIS / institutional or citizen workflow; dedicated measurement not established,NO
+12,Ferrovie,SRC_OSM_OVERPASS;SRC_RFI,,Generic source probe / GIS / institutional or citizen workflow; dedicated measurement not established,NO
+13,Raccolta rifiuti,SRC_ISPRA_RIFIUTI;SRC_COMUNE_ALBO,,Generic source probe / GIS / institutional or citizen workflow; dedicated measurement not established,NO
+14,Discariche abusive,SRC_ARPA_SICILIA;SRC_COMUNE_ALBO,,Generic source probe / GIS / institutional or citizen workflow; dedicated measurement not established,NO
+15,Qualità dell'aria,SRC_OPENMETEO_AQ;SRC_ARPA_SICILIA,,"CAMS model, not station measurement",NO
+16,Inquinamento idrico,SRC_ARPA_SICILIA;SRC_ISPRA,,Generic source probe / GIS / institutional or citizen workflow; dedicated measurement not established,NO
+17,Inquinamento del suolo,SRC_ARPA_SICILIA;SRC_ISPRA,,Generic source probe / GIS / institutional or citizen workflow; dedicated measurement not established,NO
+18,Vegetazione e verde urbano,SRC_COPERNICUS_CDSE;SRC_OSM_OVERPASS,,Satellite catalogue metadata only,NO
+19,Agricoltura,SRC_COPERNICUS_CDSE;SRC_SIAS_SICILIA,,Generic source probe / GIS / institutional or citizen workflow; dedicated measurement not established,NO
+20,Siccità e bilancio idrico,SRC_OPENMETEO_WEATHER;SRC_SIAS_SICILIA;SRC_COPERNICUS_CDSE,,Derived paired-day climate balance,NO
+21,Incendi e anomalie termiche,SRC_NASA_FIRMS;SRC_DPC_SICILIA;SRC_COPERNICUS_CDSE,,Generic source probe / GIS / institutional or citizen workflow; dedicated measurement not established,NO
+22,Meteorologia osservata,SRC_OPENMETEO_WEATHER;SRC_SIAS_SICILIA,,"Weather connector, not station verification",NO
+23,Temperatura delle superfici,SRC_OPENMETEO_WEATHER;SRC_COPERNICUS_CDSE,,Generic source probe / GIS / institutional or citizen workflow; dedicated measurement not established,NO
+24,Rischi idraulici ufficiali (PAI/PGRA),SRC_SITR_SICILIA;SRC_DPC_SICILIA,,Generic source probe / GIS / institutional or citizen workflow; dedicated measurement not established,NO
+25,Rischi geomorfologici ufficiali (PAI),SRC_SITR_SICILIA;SRC_ISPRA,,Generic source probe / GIS / institutional or citizen workflow; dedicated measurement not established,NO
+26,Sismi osservati,SRC_INGV_FDSNWS,,INGV event connector,NO
+27,Deformazioni del suolo,SRC_COPERNICUS_CDSE;SRC_ISPRA,,Generic source probe / GIS / institutional or citizen workflow; dedicated measurement not established,NO
+28,Edifici pubblici,SRC_OSM_OVERPASS;SRC_COMUNE_ALBO,,Generic source probe / GIS / institutional or citizen workflow; dedicated measurement not established,NO
+29,Urbanistica e PRG/PUG,SRC_COMUNE_SITR;SRC_SITR_SICILIA,,Generic source probe / GIS / institutional or citizen workflow; dedicated measurement not established,NO
+30,Demografia,SRC_ISTAT_DEMO,,Generic source probe / GIS / institutional or citizen workflow; dedicated measurement not established,NO
+31,Economia locale,SRC_ISTAT_DEMO,,Generic source probe / GIS / institutional or citizen workflow; dedicated measurement not established,NO
+32,Sanità territoriale,SRC_OSM_OVERPASS;SRC_ASP_AG,,Generic source probe / GIS / institutional or citizen workflow; dedicated measurement not established,NO
+33,Istruzione ed edilizia scolastica,SRC_OSM_OVERPASS;SRC_COMUNE_ALBO,,Generic source probe / GIS / institutional or citizen workflow; dedicated measurement not established,NO
+34,Accessibilità e barriere,SRC_COMUNE_ALBO;SRC_OSM_OVERPASS,,Generic source probe / GIS / institutional or citizen workflow; dedicated measurement not established,NO
+35,Bilancio comunale,SRC_OPENBDAP;SRC_COMUNE_ALBO,,Generic source probe / GIS / institutional or citizen workflow; dedicated measurement not established,NO
+36,Debiti e OSL / Dissesto,SRC_COMUNE_ALBO;SRC_OPENBDAP,,Generic source probe / GIS / institutional or citizen workflow; dedicated measurement not established,NO
+37,Appalti e contratti (CIG),SRC_ANAC;SRC_COMUNE_ALBO,,Generic source probe / GIS / institutional or citizen workflow; dedicated measurement not established,NO
+38,"Finanziamenti, PNRR e lavori (CUP)",SRC_OPENCUP;SRC_OPENCOESIONE;SRC_COMUNE_ALBO,,Generic source probe / GIS / institutional or citizen workflow; dedicated measurement not established,NO
+39,Segnalazioni cittadine,SRC_CITIZEN_PORTAL,,Generic source probe / GIS / institutional or citizen workflow; dedicated measurement not established,NO
+40,Protezione civile e allerte,SRC_DPC_NAZIONALE;SRC_DPC_SICILIA;SRC_COMUNE_ALBO,,Generic source probe / GIS / institutional or citizen workflow; dedicated measurement not established,NO

@@ -1,0 +1,1 @@
+export function filterReports(rows,{category='',status='',query=''}={}){const q=query.trim().toLocaleLowerCase('it');return rows.filter(r=>(!category||r.category===category)&&(!status||r.moderationStatus===status)&&(!q||String(r.address??'').toLocaleLowerCase('it').includes(q)));}

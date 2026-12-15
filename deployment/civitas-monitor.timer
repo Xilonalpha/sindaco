@@ -1,0 +1,7 @@
+[Unit]
+Description=Periodic Civitas source discovery
+[Timer]
+OnCalendar=hourly
+Persistent=true
+[Install]
+WantedBy=timers.target

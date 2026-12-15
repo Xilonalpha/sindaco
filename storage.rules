@@ -1,0 +1,11 @@
+rules_version = '2';
+service firebase.storage {
+ match /b/{bucket}/o {
+  function staff() { return request.auth != null && request.auth.token.municipalityCode == '084011' && request.auth.token.municipalRole in ['SINDACO','ASSESSORE','DIRIGENTE','TECNICO_COMUNALE','PROTEZIONE_CIVILE','OPERATORE','AUDITOR','AMMINISTRATORE']; }
+  match /municipalities/084011/evidence/{uid}/{file} {
+   allow get: if request.auth != null && (request.auth.uid == uid || staff());
+   allow create: if request.auth != null && request.auth.uid == uid && file.matches('^[A-Za-z0-9_-]+[.]jpg$') && request.resource.size <= 5000000 && request.resource.contentType == 'image/jpeg';
+   allow list, update, delete: if false;
+  }
+ }
+}

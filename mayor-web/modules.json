@@ -1,0 +1,321 @@
+[
+  {
+    "id": 1,
+    "name": "Acqua potabile",
+    "sources": [
+      "SRC_AICA",
+      "SRC_COMUNE_ALBO",
+      "SRC_ASP_AG"
+    ]
+  },
+  {
+    "id": 2,
+    "name": "Interruzioni e turni idrici",
+    "sources": [
+      "SRC_AICA",
+      "SRC_COMUNE_ALBO"
+    ]
+  },
+  {
+    "id": 3,
+    "name": "Perdite idriche documentate",
+    "sources": [
+      "SRC_AICA",
+      "SRC_COMUNE_ALBO"
+    ]
+  },
+  {
+    "id": 4,
+    "name": "Fognature",
+    "sources": [
+      "SRC_AICA",
+      "SRC_COMUNE_ALBO"
+    ]
+  },
+  {
+    "id": 5,
+    "name": "Strade e pavimentazioni",
+    "sources": [
+      "SRC_OSM_OVERPASS",
+      "SRC_COMUNE_ALBO",
+      "SRC_ANAS"
+    ]
+  },
+  {
+    "id": 6,
+    "name": "Traffico e restrizioni",
+    "sources": [
+      "SRC_COMUNE_ALBO",
+      "SRC_OSM_OVERPASS"
+    ]
+  },
+  {
+    "id": 7,
+    "name": "Parcheggi",
+    "sources": [
+      "SRC_OSM_OVERPASS",
+      "SRC_COMUNE_ALBO"
+    ]
+  },
+  {
+    "id": 8,
+    "name": "Illuminazione pubblica",
+    "sources": [
+      "SRC_COMUNE_ALBO"
+    ]
+  },
+  {
+    "id": 9,
+    "name": "Energia elettrica",
+    "sources": [
+      "SRC_COMUNE_ALBO"
+    ]
+  },
+  {
+    "id": 10,
+    "name": "Telecomunicazioni",
+    "sources": [
+      "SRC_COMUNE_ALBO"
+    ]
+  },
+  {
+    "id": 11,
+    "name": "Trasporto pubblico",
+    "sources": [
+      "SRC_OSM_OVERPASS",
+      "SRC_COMUNE_ALBO"
+    ]
+  },
+  {
+    "id": 12,
+    "name": "Ferrovie",
+    "sources": [
+      "SRC_OSM_OVERPASS",
+      "SRC_RFI"
+    ]
+  },
+  {
+    "id": 13,
+    "name": "Raccolta rifiuti",
+    "sources": [
+      "SRC_ISPRA_RIFIUTI",
+      "SRC_COMUNE_ALBO"
+    ]
+  },
+  {
+    "id": 14,
+    "name": "Discariche abusive",
+    "sources": [
+      "SRC_ARPA_SICILIA",
+      "SRC_COMUNE_ALBO"
+    ]
+  },
+  {
+    "id": 15,
+    "name": "Qualità dell'aria",
+    "sources": [
+      "SRC_OPENMETEO_AQ",
+      "SRC_ARPA_SICILIA"
+    ]
+  },
+  {
+    "id": 16,
+    "name": "Inquinamento idrico",
+    "sources": [
+      "SRC_ARPA_SICILIA",
+      "SRC_ISPRA"
+    ]
+  },
+  {
+    "id": 17,
+    "name": "Inquinamento del suolo",
+    "sources": [
+      "SRC_ARPA_SICILIA",
+      "SRC_ISPRA"
+    ]
+  },
+  {
+    "id": 18,
+    "name": "Vegetazione e verde urbano",
+    "sources": [
+      "SRC_COPERNICUS_CDSE",
+      "SRC_OSM_OVERPASS"
+    ]
+  },
+  {
+    "id": 19,
+    "name": "Agricoltura",
+    "sources": [
+      "SRC_COPERNICUS_CDSE",
+      "SRC_SIAS_SICILIA"
+    ]
+  },
+  {
+    "id": 20,
+    "name": "Siccità e bilancio idrico",
+    "sources": [
+      "SRC_OPENMETEO_WEATHER",
+      "SRC_SIAS_SICILIA",
+      "SRC_COPERNICUS_CDSE"
+    ]
+  },
+  {
+    "id": 21,
+    "name": "Incendi e anomalie termiche",
+    "sources": [
+      "SRC_NASA_FIRMS",
+      "SRC_DPC_SICILIA",
+      "SRC_COPERNICUS_CDSE"
+    ]
+  },
+  {
+    "id": 22,
+    "name": "Meteorologia osservata",
+    "sources": [
+      "SRC_OPENMETEO_WEATHER",
+      "SRC_SIAS_SICILIA"
+    ]
+  },
+  {
+    "id": 23,
+    "name": "Temperatura delle superfici",
+    "sources": [
+      "SRC_OPENMETEO_WEATHER",
+      "SRC_COPERNICUS_CDSE"
+    ]
+  },
+  {
+    "id": 24,
+    "name": "Rischi idraulici ufficiali (PAI/PGRA)",
+    "sources": [
+      "SRC_SITR_SICILIA",
+      "SRC_DPC_SICILIA"
+    ]
+  },
+  {
+    "id": 25,
+    "name": "Rischi geomorfologici ufficiali (PAI)",
+    "sources": [
+      "SRC_SITR_SICILIA",
+      "SRC_ISPRA"
+    ]
+  },
+  {
+    "id": 26,
+    "name": "Sismi osservati",
+    "sources": [
+      "SRC_INGV_FDSNWS"
+    ]
+  },
+  {
+    "id": 27,
+    "name": "Deformazioni del suolo",
+    "sources": [
+      "SRC_COPERNICUS_CDSE",
+      "SRC_ISPRA"
+    ]
+  },
+  {
+    "id": 28,
+    "name": "Edifici pubblici",
+    "sources": [
+      "SRC_OSM_OVERPASS",
+      "SRC_COMUNE_ALBO"
+    ]
+  },
+  {
+    "id": 29,
+    "name": "Urbanistica e PRG/PUG",
+    "sources": [
+      "SRC_COMUNE_SITR",
+      "SRC_SITR_SICILIA"
+    ]
+  },
+  {
+    "id": 30,
+    "name": "Demografia",
+    "sources": [
+      "SRC_ISTAT_DEMO"
+    ]
+  },
+  {
+    "id": 31,
+    "name": "Economia locale",
+    "sources": [
+      "SRC_ISTAT_DEMO"
+    ]
+  },
+  {
+    "id": 32,
+    "name": "Sanità territoriale",
+    "sources": [
+      "SRC_OSM_OVERPASS",
+      "SRC_ASP_AG"
+    ]
+  },
+  {
+    "id": 33,
+    "name": "Istruzione ed edilizia scolastica",
+    "sources": [
+      "SRC_OSM_OVERPASS",
+      "SRC_COMUNE_ALBO"
+    ]
+  },
+  {
+    "id": 34,
+    "name": "Accessibilità e barriere",
+    "sources": [
+      "SRC_COMUNE_ALBO",
+      "SRC_OSM_OVERPASS"
+    ]
+  },
+  {
+    "id": 35,
+    "name": "Bilancio comunale",
+    "sources": [
+      "SRC_OPENBDAP",
+      "SRC_COMUNE_ALBO"
+    ]
+  },
+  {
+    "id": 36,
+    "name": "Debiti e OSL / Dissesto",
+    "sources": [
+      "SRC_COMUNE_ALBO",
+      "SRC_OPENBDAP"
+    ]
+  },
+  {
+    "id": 37,
+    "name": "Appalti e contratti (CIG)",
+    "sources": [
+      "SRC_ANAC",
+      "SRC_COMUNE_ALBO"
+    ]
+  },
+  {
+    "id": 38,
+    "name": "Finanziamenti, PNRR e lavori (CUP)",
+    "sources": [
+      "SRC_OPENCUP",
+      "SRC_OPENCOESIONE",
+      "SRC_COMUNE_ALBO"
+    ]
+  },
+  {
+    "id": 39,
+    "name": "Segnalazioni cittadine",
+    "sources": [
+      "SRC_CITIZEN_PORTAL"
+    ]
+  },
+  {
+    "id": 40,
+    "name": "Protezione civile e allerte",
+    "sources": [
+      "SRC_DPC_NAZIONALE",
+      "SRC_DPC_SICILIA",
+      "SRC_COMUNE_ALBO"
+    ]
+  }
+]

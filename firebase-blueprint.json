@@ -1,0 +1,175 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated municipal workspace profile and language/role display preferences.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the owner." },
+        "displayName": { "type": "string", "description": "Operator display name." },
+        "workspaceRole": {
+          "type": "string",
+          "enum": ["SINDACO", "ASSESSORE", "DIRIGENTE", "TECNICO_COMUNALE", "PROTEZIONE_CIVILE", "OPERATORE", "AUDITOR", "CITTADINO", "AMMINISTRATORE"],
+          "description": "Operational view role label (UI perspective only)."
+        },
+        "languageCode": { "type": "string", "enum": ["it", "ro", "en"], "description": "UI language." },
+        "municipalityCode": { "type": "string", "description": "ISTAT municipality code (default 084011)." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update." }
+      },
+      "required": ["userId", "displayName", "workspaceRole", "languageCode", "municipalityCode", "createdAt", "updatedAt"]
+    },
+    "UrbanProblem": {
+      "title": "UrbanProblem",
+      "description": "Documented 2026 municipal problem record in the Registro delle Criticità.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "municipalityCode": { "type": "string" },
+        "moduleId": { "type": "integer" },
+        "category": { "type": "string" },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "address": { "type": "string" },
+        "locationPrecision": { "type": "string", "enum": ["PUNTO", "SEGMENTO", "STRADA", "QUARTIERE", "SCONOSCIUTA"] },
+        "latitude": { "type": "number" },
+        "longitude": { "type": "number" },
+        "verificationStatus": {
+          "type": "string",
+          "enum": ["SEGNALATO", "IN_VERIFICA", "CONFERMATO", "INTERVENTO_PROGRAMMATO", "INTERVENTO_IN_CORSO", "RISOLTO", "STATO_ATTUALE_NON_VERIFICATO", "SEGNALAZIONE_SMENTITA"]
+        },
+        "priorityClass": {
+          "type": "string",
+          "enum": ["EMERGENZA_UFFICIALE", "PRIORITA_ALTA_DOCUMENTATA", "PRIORITA_ORDINARIA", "VERIFICA_TECNICA_NECESSARIA", "DATI_INSUFFICIENTI"]
+        },
+        "responsibleAuthority": { "type": "string" },
+        "evidenceType": { "type": "string", "enum": ["CAUSA_DIMOSTRATA", "CAUSA_RIPORTATA", "ASSOCIAZIONE", "IPOTESI"] },
+        "observationDate": { "type": "string", "description": "ISO 8601 date strictly in 2026 (2026-MM-DD)." },
+        "sourceUrl": { "type": "string" },
+        "documentHash": { "type": "string" },
+        "affectedPopulation": { "type": "integer" },
+        "documentedCostEur": { "type": "number" },
+        "deadlineDate": { "type": "string" },
+        "recommendation": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "municipalityCode", "moduleId", "category", "title", "description", "address", "locationPrecision", "verificationStatus", "priorityClass", "responsibleAuthority", "evidenceType", "observationDate", "createdAt", "updatedAt"]
+    },
+    "CitizenReport": {
+      "title": "CitizenReport",
+      "description": "Citizen-submitted report with explicit GPS consent, Photo Picker metadata hash, and privacy anonymization attestation.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "municipalityCode": { "type": "string" },
+        "category": {
+          "type": "string",
+          "enum": ["buche", "perdite_acqua", "rifiuti", "illuminazione", "marciapiedi", "barriere_architettoniche", "fognature", "edifici_pericolanti", "ambiente"]
+        },
+        "description": { "type": "string" },
+        "address": { "type": "string" },
+        "locationPrecision": { "type": "string", "enum": ["PUNTO", "SEGMENTO", "STRADA", "QUARTIERE", "SCONOSCIUTA"] },
+        "latitude": { "type": "number" },
+        "longitude": { "type": "number" },
+        "moderationStatus": {
+          "type": "string",
+          "enum": ["SEGNALATO", "IN_VERIFICA", "CONFERMATO", "RISOLTO", "SEGNALAZIONE_SMENTITA"]
+        },
+        "privacyAnonymized": { "type": "boolean" },
+        "gpsConsentGranted": { "type": "boolean" },
+        "photoUri": { "type": "string" },
+        "photoMetadataHash": { "type": "string" },
+        "contentHash": { "type": "string" },
+        "observationDate": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "municipalityCode", "category", "description", "address", "locationPrecision", "moderationStatus", "privacyAnonymized", "gpsConsentGranted", "contentHash", "observationDate", "createdAt", "updatedAt"]
+    },
+    "Intervention": {
+      "title": "Intervention",
+      "description": "Tracked municipal intervention linked to an UrbanProblem.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "municipalityCode": { "type": "string" },
+        "problemId": { "type": "string" },
+        "title": { "type": "string" },
+        "responsibleAuthority": { "type": "string" },
+        "status": { "type": "string", "enum": ["PROGRAMMATO", "IN_CORSO", "SOSPESO", "COMPLETATO"] },
+        "cupCode": { "type": "string" },
+        "cigCode": { "type": "string" },
+        "deadlineDate": { "type": "string" },
+        "allocatedAmountEur": { "type": "number" },
+        "paidAmountEur": { "type": "number" },
+        "notes": { "type": "string" },
+        "observationDate": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "municipalityCode", "problemId", "title", "responsibleAuthority", "status", "observationDate", "createdAt", "updatedAt"]
+    },
+    "InstitutionalImport": {
+      "title": "InstitutionalImport",
+      "description": "Authorized institutional CSV/JSON dataset import for restricted municipal modules (strictly 2026).",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "municipalityCode": { "type": "string" },
+        "moduleId": { "type": "integer" },
+        "title": { "type": "string" },
+        "sourceAuthority": { "type": "string" },
+        "format": { "type": "string", "enum": ["CSV", "JSON", "GEOJSON"] },
+        "recordCount": { "type": "integer" },
+        "contentHash": { "type": "string" },
+        "referenceYear": { "type": "integer" },
+        "summaryText": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "municipalityCode", "moduleId", "title", "sourceAuthority", "format", "recordCount", "contentHash", "referenceYear", "summaryText", "createdAt", "updatedAt"]
+    },
+    "AuditLog": {
+      "title": "AuditLog",
+      "description": "Immutable GDPR/AgID operational audit entry.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "municipalityCode": { "type": "string" },
+        "action": { "type": "string" },
+        "entityType": { "type": "string" },
+        "entityId": { "type": "string" },
+        "details": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "municipalityCode", "action", "entityType", "entityId", "details", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/profile/{docId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Owner-isolated workspace profile document (docId = info)."
+    },
+    "/users/{userId}/problems/{problemId}": {
+      "schema": { "$ref": "#/entities/UrbanProblem" },
+      "description": "Owner-isolated Registro delle Criticità 2026."
+    },
+    "/users/{userId}/citizen_reports/{reportId}": {
+      "schema": { "$ref": "#/entities/CitizenReport" },
+      "description": "Owner-isolated Segnalazioni Cittadine 2026."
+    },
+    "/users/{userId}/interventions/{interventionId}": {
+      "schema": { "$ref": "#/entities/Intervention" },
+      "description": "Owner-isolated Interventi Municipali linked to problems."
+    },
+    "/users/{userId}/institutional_imports/{importId}": {
+      "schema": { "$ref": "#/entities/InstitutionalImport" },
+      "description": "Owner-isolated institutional CSV/JSON 2026 dataset imports."
+    },
+    "/users/{userId}/audit_logs/{logId}": {
+      "schema": { "$ref": "#/entities/AuditLog" },
+      "description": "Immutable append-only audit trail."
+    }
+  }
+}

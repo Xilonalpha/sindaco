@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Outer Civic Shield Frame inside 66dp safe zone (21..87) -->
+    <path
+        android:fillColor="#F4F7FB"
+        android:pathData="M54,24 L76,33 L76,55 C76,68.5 66.5,79.5 54,84 C41.5,79.5 32,68.5 32,55 L32,33 Z M54,30 L38,36.8 L38,54.8 C38,65.2 45.1,73.8 54,77.6 C62.9,73.8 70,65.2 70,54.8 L70,36.8 Z" />
+    <!-- Digital Twin Architectural Skyline + Precision Grid Crest -->
+    <path
+        android:fillColor="#E2B44F"
+        android:pathData="M43,62 L43,47 L49,47 L49,62 Z M51,62 L51,40 L57,40 L57,62 Z M59,62 L59,50 L65,50 L65,62 Z" />
+    <!-- Geo-Observation Node / Meridian Bar -->
+    <path
+        android:fillColor="#38BDF8"
+        android:pathData="M42,65 L66,65 L66,68.5 L42,68.5 Z" />
+</vector>

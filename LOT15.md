@@ -1,0 +1,2 @@
+# LOT15 — voce italiana
+Added user-triggered Android TTS playback for completed non-error assistant responses, stop control, Italian locale, lifecycle cleanup and TTS service visibility. Uses installed device speech engine, not a local generative AI model. Static checks only; voice availability and Android build not verified. No live API calls, no image integration, no deployment. Existing Firebase authentication remains. Prior regression scripts executed successfully.
