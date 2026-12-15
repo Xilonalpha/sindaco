@@ -6,6 +6,7 @@ import secrets
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from urllib.parse import urlsplit
 from planner import prepare, execute_request
+from cases import prepare_case, execute_case
 from bridge import execute, document_path
 from pdf_forms import inspect as inspect_pdf
 from word_forms import inspect as inspect_word
@@ -59,6 +60,9 @@ def serve(origin, port):
                     if suffix not in {".pdf", ".docx"}:
                         raise ValueError("Formato non supportato")
                     result = {"fields": inspect_pdf(name) if suffix == ".pdf" else inspect_word(name)}
+                elif self.path in {"/case/prepare","/case/execute"}:
+                    fn = prepare_case if self.path == "/case/prepare" else execute_case
+                    result = fn(data["procedure"],data["citizenship"],data["case_id"],data.get("values",{}),data.get("print_requested",False))
                 elif self.path in {"/prepare","/execute"}:
                     fn = prepare if self.path == "/prepare" else execute_request
                     result = fn(data["documents"], data.get("values",{}), data.get("print_requested",False))
