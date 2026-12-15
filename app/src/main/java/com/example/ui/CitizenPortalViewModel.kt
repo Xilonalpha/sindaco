@@ -101,58 +101,11 @@ class CitizenPortalViewModel(
     }
 
     private var lastSubmitMs = 0L
-    private val syncMutex = Mutex()
-
-    private fun isMunicipalReceptionOpen(): Boolean {
-        val now = java.time.ZonedDateTime.now(java.time.ZoneId.of("Europe/Rome"))
-        return now.dayOfWeek != java.time.DayOfWeek.SUNDAY && now.hour in 8..19
-    }
-
     private val receptionClosedMessage = "Orario ricezione: lun–sab 08:00–20:00. Segnalazione conservata sul dispositivo fino alla riapertura. Per emergenze chiamare il 112."
 
     fun syncPendingReports() {
-        val repo = cloudRepo ?: return
-        viewModelScope.launch {
-            syncMutex.withLock {
-                try {
-                    val pending = dao.getUnsyncedLocalCitizenReports()
-                    if (pending.isEmpty()) return@withLock
-                    if (!isMunicipalReceptionOpen()) {
-                        _feedback.value = receptionClosedMessage
-                        return@withLock
-                    }
-                    val auth = Firebase.auth
-                    val user = auth.currentUser ?: withTimeout(15000L) { auth.signInAnonymously().await().user } ?: return@withLock
-                    if (!user.isAnonymous) {
-                        _feedback.value = "Invio sospeso durante l'accesso municipale."
-                        return@withLock
-                    }
-                    trackOwnReports()
-                    for (report in pending) {
-                        if (!isMunicipalReceptionOpen()) {
-                            _feedback.value = receptionClosedMessage
-                            break
-                        }
-                        if (auth.currentUser?.uid != user.uid || auth.currentUser?.isAnonymous != true) break
-                        val result = withTimeout(30000L) { repo.createCitizenReport(user.uid, report.toCitizenReportDoc()) }
-                        if (result.isSuccess) {
-                            dao.markLocalCitizenReportSynced(report.localId)
-                            _feedback.value = "Segnalazione acquisita dal sistema comunale: ${result.getOrNull()}"
-                            kotlinx.coroutines.delay(3100L)
-                        } else {
-                            _feedback.value = "Invio non riuscito. Segnalazione conservata sul dispositivo."
-                            break
-                        }
-                    }
-                } catch (e: TimeoutCancellationException) {
-                    _feedback.value = "Connessione non disponibile. Segnalazioni conservate."
-                } catch (e: CancellationException) { throw e }
-                catch (e: Exception) {
-                    _feedback.value = "Invio non disponibile. Segnalazioni conservate."
-                    Log.w(CITIZEN_VM_TAG, "Citizen sync failed", e)
-                }
-            }
-        }
+        scheduleDelivery?.invoke()
+        trackOwnReports()
     }
 
     init {
@@ -162,9 +115,7 @@ class CitizenPortalViewModel(
         viewModelScope.launch {
             while (true) {
                 kotlinx.coroutines.delay(60_000L)
-                if (isMunicipalReceptionOpen() && dao.getUnsyncedLocalCitizenReports().isNotEmpty()) {
-                    syncPendingReports()
-                }
+                trackOwnReports()
             }
         }
     }
