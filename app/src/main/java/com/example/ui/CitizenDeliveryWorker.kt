@@ -25,9 +25,7 @@ object CitizenReception {
             .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
             .build()
         WorkManager.getInstance(context).enqueueUniquePeriodicWork("citizen_delivery", ExistingPeriodicWorkPolicy.KEEP, request)
-        val immediate = OneTimeWorkRequestBuilder<CitizenDeliveryWorker>()
-            .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()).build()
-        // Only one worker type owns the queue; periodic execution handles subsequent attempts.
+        // Unique periodic worker is the sole queue consumer.
     }
 }
 
