@@ -95,7 +95,7 @@ object MediaPrivacyProcessor {
 
             // Re-compressing via Bitmap.compress strips all EXIF metadata completely
             val cleanStream = ByteArrayOutputStream()
-            scaled.compress(Bitmap.CompressFormat.JPEG, 85, cleanStream)
+            check(scaled.compress(Bitmap.CompressFormat.JPEG, 85, cleanStream)) { "Compressione foto fallita." }
             val cleanBytes = cleanStream.toByteArray()
 
             require(IntegrityGuard.isValidMediaUpload("image/jpeg", cleanBytes.size.toLong())) {
@@ -104,8 +104,16 @@ object MediaPrivacyProcessor {
 
             val sha256 = IntegrityGuard.sha256Bytes(cleanBytes)
             val privateDir = File(context.filesDir, "sanitized_evidence").apply { mkdirs() }
-            val outFile = File(privateDir, "ev_${UUID.randomUUID().toString().take(8)}_${sha256.take(12)}.jpg")
-            outFile.writeBytes(cleanBytes)
+            val outFile = File(privateDir, "ev_${UUID.randomUUID()}_${sha256.take(12)}.jpg")
+            val atomic = android.util.AtomicFile(outFile)
+            val stream = atomic.startWrite()
+            try {
+                stream.write(cleanBytes)
+                atomic.finishWrite(stream)
+            } catch (e: Exception) {
+                atomic.failWrite(stream)
+                throw e
+            }
 
             SanitizedPhotoResult(
                 sanitizedFilePath = outFile.absolutePath,
