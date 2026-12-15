@@ -25,6 +25,13 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.util.UUID
+import com.example.data.repository.CivicCloudRepository
+import com.google.firebase.Firebase
+import com.google.firebase.auth.auth
+import kotlinx.coroutines.tasks.await
+import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 private const val CITIZEN_VM_TAG = "CitizenPortalVM"
 
@@ -39,7 +46,8 @@ class CitizenPortalViewModel(
     private val dao: CivicDao,
     private val ingestionRepo: CivicIngestionRepository,
     private val aiRepo: CivicAiRepository,
-    initialLanguage: AppLanguage = AppLanguage.IT
+    initialLanguage: AppLanguage = AppLanguage.IT,
+    private val cloudRepo: CivicCloudRepository? = null
 ) : ViewModel() {
 
     val municipalityConfig = MunicipalityRegistry.CANICATTI_084011
@@ -66,9 +74,43 @@ class CitizenPortalViewModel(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000L), emptyList())
 
     private var lastSubmitMs = 0L
+    private val syncMutex = Mutex()
+
+    fun syncPendingReports() {
+        val repo = cloudRepo ?: return
+        viewModelScope.launch {
+            syncMutex.withLock {
+                try {
+                    val pending = dao.getUnsyncedLocalCitizenReports()
+                    if (pending.isEmpty()) return@withLock
+                    val auth = Firebase.auth
+                    val user = auth.currentUser ?: withTimeout(15000L) { auth.signInAnonymously().await().user } ?: return@withLock
+                    if (!user.isAnonymous) return@withLock
+                    for (report in pending) {
+                        val result = withTimeout(30000L) { repo.createCitizenReport(user.uid, report.toCitizenReportDoc()) }
+                        if (result.isSuccess) {
+                            dao.markLocalCitizenReportSynced(report.localId)
+                            _feedback.value = "Segnalazione acquisita dal sistema comunale: ${result.getOrNull()}"
+                            kotlinx.coroutines.delay(3100L)
+                        } else {
+                            _feedback.value = "Invio non riuscito. Segnalazione conservata sul dispositivo."
+                            break
+                        }
+                    }
+                } catch (e: TimeoutCancellationException) {
+                    _feedback.value = "Connessione non disponibile. Segnalazioni conservate."
+                } catch (e: CancellationException) { throw e }
+                catch (e: Exception) {
+                    _feedback.value = "Invio non disponibile. Segnalazioni conservate."
+                    Log.w(CITIZEN_VM_TAG, "Citizen sync failed", e)
+                }
+            }
+        }
+    }
 
     init {
         refreshPublicOpenData()
+        syncPendingReports()
     }
 
     fun setLanguage(lang: AppLanguage) {
@@ -176,6 +218,7 @@ class CitizenPortalViewModel(
                 )
                 dao.insertLocalCitizenReport(entity)
                 lastSubmitMs = nowMs
+                syncPendingReports()
                 _feedback.value = "Segnalazione salvata in stato SEGNALATO (ID: ${localId.take(8)}). Nessun account richiesto."
             } catch (e: CancellationException) {
                 throw e
