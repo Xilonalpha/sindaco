@@ -446,7 +446,9 @@ class CivicCloudRepository(
             }
             val payload = buildMap<String, Any> {
                 put("moderationStatus", newStatus.name)
-
+                assignedAuthority?.trim()?.takeIf { it.isNotBlank() }?.let {
+                    put("assignedAuthority", it.take(160))
+                }
                 put("updatedAt", FieldValue.serverTimestamp())
             }
             db.collection("municipalities").document("084011").collection("citizen_reports").document(reportId)
