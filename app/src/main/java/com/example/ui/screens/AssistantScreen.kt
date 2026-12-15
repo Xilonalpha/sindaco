@@ -59,7 +59,8 @@ fun AssistantScreen(
     isBusy: Boolean,
     observationsCount: Int,
     problemsCount: Int,
-    onAskQuestion: (String) -> Unit
+    onAskQuestion: (String) -> Unit,
+    operationalQueue: String = "Coda operativa: N/D"
 ) {
     val context = LocalContext.current
     var speech by remember { mutableStateOf<TextToSpeech?>(null) }
@@ -120,6 +121,8 @@ fun AssistantScreen(
                 }
             }
         }
+
+        Text(operationalQueue, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), style = MaterialTheme.typography.bodyMedium)
 
         // 6 Canonical Mayor Quick-Question Chips (Section 12)
         Row(
