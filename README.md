@@ -1,4 +1,4 @@
-# XILON CIVITAS AI — Canicattì Digital Twin 2026
+# Sindaco — Canicattì Digital Twin 2026
 
 **Developer:** XilonDev  
 **Target Municipality:** Comune di Canicattì (Agrigento, Sicilia, Italia) — Codice ISTAT `084011` — Timezone `Europe/Rome`  
