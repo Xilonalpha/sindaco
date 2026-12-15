@@ -21,6 +21,19 @@ const services=[
 const root=document.getElementById('adminCatalog'), input=document.getElementById('adminSearch'), list=document.getElementById('adminResults');
 const norm=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
 function add(p,t,v){const e=document.createElement(t);e.textContent=v;p.append(e);return e;}
-function render(){list.replaceChildren();const q=norm(input.value.trim());const terms=q.split(/\s+/).filter(Boolean);const rows=services.filter(s=>!q||terms.some(t=>t.length>=3&&norm(s.slice(0,3).join(' ')).includes(t)));add(list,'p',rows.length+' servizi trovati');for(const [office,title,keywords,url,note] of rows){const a=add(list,'article','');add(a,'h3',title);add(a,'p',office);add(a,'p',note);const link=add(a,'a','Consulta il portale istituzionale');link.href=url;link.target='_blank';link.rel='noopener noreferrer';}if(!rows.length)add(list,'p','Nessun servizio trovato. Prova una parola chiave o consulta il sito comunale.');}
+const stepsByOffice={
+'Anagrafe':['Identificare il procedimento richiesto.','Consultare requisiti e modulistica ufficiali aggiornati.','Verificare identità e titolo di accesso nel sistema autorizzato.','Registrare la pratica nel sistema istituzionale.'],
+'Stato civile':['Individuare il tipo di atto e la competenza territoriale.','Verificare condizioni e documentazione con l’ufficiale competente.','Utilizzare il registro istituzionale autorizzato.'],
+'Edilizia e urbanistica':['Distinguere accesso agli atti, titolo edilizio e visura catastale.','Consultare SUE o ente competente.','Richiedere verifica tecnica prima di attestazioni.'],
+'Tributi':['Identificare il tributo e l’anno di riferimento.','Consultare regolamenti, aliquote e scadenze ufficiali.','Utilizzare il gestionale tributario autorizzato.']
+};
+function procedure(card,office,title,url){
+ const details=add(card,'details','');add(details,'summary','Come procedere');
+ const steps=stepsByOffice[office]||['Individuare il procedimento sul portale ufficiale.','Verificare requisiti, modulistica e competenza.','Registrare la richiesta nel sistema istituzionale autorizzato.'];
+ const ol=add(details,'ol','');for(const step of steps)add(ol,'li',step);
+ add(details,'p','Promemoria orientativo, non elenco legale dei documenti richiesti.');
+ const print=add(details,'button','Stampa promemoria');print.type='button';print.onclick=()=>{const w=window.open('','_blank');if(!w)return;const d=w.document;d.title='Sindaco — Promemoria';for(const line of ['Comune di Canicattì — Promemoria non ufficiale',title,office,...steps,'Fonte da consultare: '+url,'Non costituisce certificato o ricevuta di protocollo.']){const el=d.createElement('p');el.textContent=line;d.body.append(el);}w.opener=null;w.print();};
+}
+function render(){list.replaceChildren();const q=norm(input.value.trim());const terms=q.split(/\s+/).filter(Boolean);const rows=services.filter(s=>!q||terms.some(t=>t.length>=3&&norm(s.slice(0,3).join(' ')).includes(t)));add(list,'p',rows.length+' servizi trovati');for(const [office,title,keywords,url,note] of rows){const a=add(list,'article','');add(a,'h3',title);add(a,'p',office);add(a,'p',note);const link=add(a,'a','Consulta il portale istituzionale');link.href=url;link.target='_blank';link.rel='noopener noreferrer';procedure(a,office,title,url);}if(!rows.length)add(list,'p','Nessun servizio trovato. Prova una parola chiave o consulta il sito comunale.');}
 input.addEventListener('input',render);document.getElementById('adminReset').onclick=()=>{input.value='';render();input.focus();};render();
 new MutationObserver(()=>{if(document.getElementById('quick').hidden){input.value='';render();}}).observe(document.getElementById('quick'),{attributes:true,attributeFilter:['hidden']});
