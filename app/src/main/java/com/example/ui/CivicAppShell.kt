@@ -123,6 +123,7 @@ fun CivicAppShell(
 
     var activeTab by remember { mutableStateOf(CivicTab.COMMAND) }
     var registryInitialSubTab by remember { mutableIntStateOf(0) }
+    var showMunicipalServices by remember { mutableStateOf(false) }
     var showRoleMenu by remember { mutableStateOf(false) }
     var showQuickProblemDialog by remember { mutableStateOf(false) }
     var showQuickCitizenDialog by remember { mutableStateOf(false) }
@@ -195,6 +196,23 @@ fun CivicAppShell(
         CivicTab.SOURCES -> labels.navSources
     }
 
+    if (showMunicipalServices) {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { showMunicipalServices = false },
+            title = { Text("Uffici e servizi comunali") },
+            text = { Column {
+                Text("Consulta competenze, contatti e servizi sul sito istituzionale.")
+                TextButton(onClick = {
+                    try {
+                        context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://www.comune.canicatti.ag.it/it")))
+                    } catch (e: Exception) {
+                        Toast.makeText(context, "Browser non disponibile", Toast.LENGTH_LONG).show()
+                    }
+                }) { Text("Apri il sito del Comune") }
+            } },
+            confirmButton = { TextButton(onClick = { showMunicipalServices = false }) { Text("Chiudi") } }
+        )
+    }
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val useNavRail = maxWidth >= 840.dp
 
@@ -227,6 +245,7 @@ fun CivicAppShell(
                         )
                     },
                     actions = {
+                        TextButton(onClick = { showMunicipalServices = true }) { Text("Uffici") }
                         // Language quick cycle IT -> RO -> EN
                         TextButton(
                             onClick = {
