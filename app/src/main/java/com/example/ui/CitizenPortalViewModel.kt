@@ -103,6 +103,13 @@ class CitizenPortalViewModel(
     private var lastSubmitMs = 0L
     private val syncMutex = Mutex()
 
+    private fun isMunicipalReceptionOpen(): Boolean {
+        val now = java.time.ZonedDateTime.now(java.time.ZoneId.of("Europe/Rome"))
+        return now.dayOfWeek != java.time.DayOfWeek.SUNDAY && now.hour in 8..19
+    }
+
+    private val receptionClosedMessage = "Orario ricezione: lun–sab 08:00–20:00. Segnalazione conservata sul dispositivo fino alla riapertura. Per emergenze chiamare il 112."
+
     fun syncPendingReports() {
         val repo = cloudRepo ?: return
         viewModelScope.launch {
@@ -110,6 +117,10 @@ class CitizenPortalViewModel(
                 try {
                     val pending = dao.getUnsyncedLocalCitizenReports()
                     if (pending.isEmpty()) return@withLock
+                    if (!isMunicipalReceptionOpen()) {
+                        _feedback.value = receptionClosedMessage
+                        return@withLock
+                    }
                     val auth = Firebase.auth
                     val user = auth.currentUser ?: withTimeout(15000L) { auth.signInAnonymously().await().user } ?: return@withLock
                     if (!user.isAnonymous) {
@@ -118,6 +129,10 @@ class CitizenPortalViewModel(
                     }
                     trackOwnReports()
                     for (report in pending) {
+                        if (!isMunicipalReceptionOpen()) {
+                            _feedback.value = receptionClosedMessage
+                            break
+                        }
                         if (auth.currentUser?.uid != user.uid || auth.currentUser?.isAnonymous != true) break
                         val result = withTimeout(30000L) { repo.createCitizenReport(user.uid, report.toCitizenReportDoc()) }
                         if (result.isSuccess) {
@@ -144,6 +159,14 @@ class CitizenPortalViewModel(
         refreshPublicOpenData()
         trackOwnReports()
         syncPendingReports()
+        viewModelScope.launch {
+            while (true) {
+                kotlinx.coroutines.delay(60_000L)
+                if (isMunicipalReceptionOpen() && dao.getUnsyncedLocalCitizenReports().isNotEmpty()) {
+                    syncPendingReports()
+                }
+            }
+        }
     }
 
     fun setLanguage(lang: AppLanguage) {
@@ -252,7 +275,7 @@ class CitizenPortalViewModel(
                 dao.insertLocalCitizenReport(entity)
                 lastSubmitMs = nowMs
                 syncPendingReports()
-                _feedback.value = "Segnalazione salvata in stato SEGNALATO (ID: ${localId.take(8)}). Nessun account richiesto."
+                _feedback.value = if (isMunicipalReceptionOpen()) "Segnalazione salvata, invio in corso (ID: ${localId.take(8)})." else receptionClosedMessage
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
