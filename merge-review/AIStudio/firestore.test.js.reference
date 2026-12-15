@@ -1,0 +1,192 @@
+const { describe, it, before, after } = require("node:test");
+const { initializeTestEnvironment, assertFails, assertSucceeds } = require("@firebase/rules-unit-testing");
+const fs = require("node:fs");
+
+const PROJECT_ID = process.env.GCP_PROJECT || "demo-no-project";
+const [emulatorHost, emulatorPortStr] = (process.env.FIRESTORE_EMULATOR_HOST || "127.0.0.1:8085").split(":");
+const emulatorPort = parseInt(emulatorPortStr, 10);
+
+let testEnv;
+
+before(async () => {
+  testEnv = await initializeTestEnvironment({
+    projectId: PROJECT_ID,
+    firestore: {
+      rules: fs.readFileSync("./firestore.rules", "utf8"),
+      host: emulatorHost,
+      port: emulatorPort
+    }
+  });
+});
+
+after(async () => {
+  if (testEnv) await testEnv.cleanup();
+});
+
+const VALID_HASH = "a".repeat(64);
+const nowPast = () => new Date(Date.now() - 2000);
+
+describe("XILON CIVITAS AI 2026 — Hardened P0 Security Rules Verification", () => {
+  it("1. Denies all unauthenticated reads and writes globally", async () => {
+    const anonDb = testEnv.unauthenticatedContext().firestore();
+    await assertFails(anonDb.doc("users/alice/problems/p1").get());
+    await assertFails(anonDb.doc("users/alice/water_rotations/w1").set({ userId: "alice" }));
+  });
+
+  it("2. Enforces 2026-only observationDate, ghost field rejection, and cross-user isolation on problems", async () => {
+    const aliceDb = testEnv.authenticatedContext("alice").firestore();
+    const bobDb = testEnv.authenticatedContext("bob").firestore();
+    const ts = nowPast();
+
+    const validProblem = {
+      userId: "alice",
+      municipalityCode: "084011",
+      moduleId: 3,
+      category: "Perdite idriche documentate",
+      title: "Acqua visibile su sede stradale",
+      description: "Osservazione reale con fotografia e GPS verificato.",
+      address: "Via Regina Margherita",
+      locationPrecision: "PUNTO",
+      latitude: 37.3596,
+      longitude: 13.8485,
+      verificationStatus: "IN_VERIFICA",
+      priorityClass: "PRIORITA_ALTA_DOCUMENTATA",
+      responsibleAuthority: "AICA / Comune di Canicattì",
+      evidenceType: "CAUSA_RIPORTATA",
+      observationDate: "2026-12-15",
+      createdAt: ts,
+      updatedAt: ts
+    };
+
+    await assertSucceeds(aliceDb.doc("users/alice/problems/prob1").set(validProblem));
+    await assertFails(aliceDb.doc("users/alice/problems/prob_old").set({ ...validProblem, observationDate: "2025-11-20" }));
+    await assertFails(aliceDb.doc("users/alice/problems/prob_id").set({ ...validProblem, id: "prob_id" }));
+    await assertFails(bobDb.doc("users/alice/problems/prob1").get());
+    await assertFails(bobDb.doc("users/alice/problems/prob1").update({ verificationStatus: "CONFERMATO", updatedAt: nowPast() }));
+  });
+
+  it("3. Enforces P0 citizen report media MIME/size caps, SEGNALATO initial lock, mandatory repair evidence, and recurrence reopening", async () => {
+    const aliceDb = testEnv.authenticatedContext("alice").firestore();
+    const ts = nowPast();
+
+    const validReport = {
+      userId: "alice",
+      municipalityCode: "084011",
+      category: "perdite_acqua",
+      description: "Acqua visibile lungo il margine stradale",
+      address: "Corso Umberto I",
+      locationPrecision: "PUNTO",
+      latitude: 37.3596,
+      longitude: 13.8485,
+      gpsAccuracyMeters: 12.5,
+      moderationStatus: "SEGNALATO",
+      waterEvidenceClass: "ACQUA_VISIBILE",
+      privacyAnonymized: true,
+      gpsConsentGranted: true,
+      exifStripped: true,
+      mimeType: "image/jpeg",
+      fileSizeBytes: 245000,
+      contentHash: VALID_HASH,
+      observationDate: "2026-12-15",
+      observationTimestampRome: "2026-12-15T14:30:00+01:00",
+      createdAt: ts,
+      updatedAt: ts
+    };
+
+    await assertFails(aliceDb.doc("users/alice/citizen_reports/rep_bad_status").set({ ...validReport, moderationStatus: "CONFERMATO" }));
+    await assertFails(aliceDb.doc("users/alice/citizen_reports/rep_bad_mime").set({ ...validReport, mimeType: "application/pdf" }));
+    await assertFails(aliceDb.doc("users/alice/citizen_reports/rep_big").set({ ...validReport, fileSizeBytes: 9000000 }));
+    await assertSucceeds(aliceDb.doc("users/alice/citizen_reports/rep1").set(validReport));
+
+    await assertSucceeds(aliceDb.doc("users/alice/citizen_reports/rep1").update({
+      moderationStatus: "ASSEGNATO",
+      assignedTo: "Squadra Tecnica 1",
+      assignedAuthority: "Ufficio Tecnico Comune di Canicattì",
+      transitionReason: "Sopralluogo richiesto per acqua visibile",
+      updatedAt: nowPast()
+    }));
+
+    // Reject marking RISOLTO without real documented repair evidence
+    await assertFails(aliceDb.doc("users/alice/citizen_reports/rep1").update({
+      moderationStatus: "RISOLTO",
+      updatedAt: nowPast()
+    }));
+
+    // Accept marking RISOLTO with real repair evidence
+    await assertSucceeds(aliceDb.doc("users/alice/citizen_reports/rep1").update({
+      moderationStatus: "RISOLTO",
+      waterEvidenceClass: "ORIGINE_CONFERMATA_TECNICO",
+      repairEvidenceNote: "Riparazione eseguita e verificata con foto post-intervento del 15/12/2026",
+      transitionReason: "Chiusura con prova tecnica",
+      updatedAt: nowPast()
+    }));
+
+    // Reject reopening RISOLTO without recurrence motivation
+    await assertFails(aliceDb.doc("users/alice/citizen_reports/rep1").update({
+      moderationStatus: "IN_VERIFICA",
+      transitionReason: "ok",
+      updatedAt: nowPast()
+    }));
+
+    // Accept reopening RISOLTO -> IN_VERIFICA on documented recurrence
+    await assertSucceeds(aliceDb.doc("users/alice/citizen_reports/rep1").update({
+      moderationStatus: "IN_VERIFICA",
+      transitionReason: "Ricomparsa acqua nello stesso tratto stradale il 16/12/2026",
+      updatedAt: nowPast()
+    }));
+  });
+
+  it("4. Validates P0 water_rotations collection (official vs secondary, strictly 2026)", async () => {
+    const aliceDb = testEnv.authenticatedContext("alice").firestore();
+    const ts = nowPast();
+    const validRotation = {
+      userId: "alice",
+      municipalityCode: "084011",
+      zoneOrStreet: "Zona Borgalino / Corso Umberto",
+      sourceClass: "UFFICIALE_AICA",
+      scheduleStatus: "PROGRAMMATO",
+      scheduledWindowText: "Turno programmato fascia mattutina (non dimostra erogazione effettiva)",
+      sourceUrl: "https://www.aicaonline.it/argomenti/comunicati-stampa/argomenti-avvisi/",
+      documentHash: VALID_HASH,
+      referenceDate: "2026-12-15",
+      importDate: "2026-12-15",
+      createdAt: ts,
+      updatedAt: ts
+    };
+
+    await assertSucceeds(aliceDb.doc("users/alice/water_rotations/rot1").set(validRotation));
+    await assertFails(aliceDb.doc("users/alice/water_rotations/rot_old").set({ ...validRotation, referenceDate: "2025-08-01" }));
+    await assertFails(aliceDb.doc("users/alice/water_rotations/rot_bad").set({ ...validRotation, sourceClass: "FAKE_SOURCE" }));
+  });
+
+  it("5. Enforces parent problem existence on interventions and immutable append-only audit logs", async () => {
+    const aliceDb = testEnv.authenticatedContext("alice").firestore();
+    const ts = nowPast();
+    const inv = {
+      userId: "alice",
+      municipalityCode: "084011",
+      problemId: "prob1",
+      title: "Sopralluogo tecnico rete idrica",
+      responsibleAuthority: "Ufficio Tecnico Comune di Canicattì",
+      status: "PROGRAMMATO",
+      observationDate: "2026-12-15",
+      createdAt: ts,
+      updatedAt: ts
+    };
+    await assertSucceeds(aliceDb.doc("users/alice/interventions/inv1").set(inv));
+    await assertFails(aliceDb.doc("users/alice/interventions/inv_orphan").set({ ...inv, problemId: "missing_prob" }));
+
+    const logEntry = {
+      userId: "alice",
+      municipalityCode: "084011",
+      action: "STATUS_TRANSITION",
+      entityType: "CitizenReport",
+      entityId: "rep1",
+      details: "Transizione verificata con autore e motivazione",
+      createdAt: ts
+    };
+    await assertSucceeds(aliceDb.doc("users/alice/audit_logs/log1").set(logEntry));
+    await assertFails(aliceDb.doc("users/alice/audit_logs/log1").update({ details: "tampered" }));
+    await assertFails(aliceDb.doc("users/alice/audit_logs/log1").delete());
+  });
+});

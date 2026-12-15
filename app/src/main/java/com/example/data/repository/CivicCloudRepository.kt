@@ -15,6 +15,8 @@ import com.example.domain.model.PriorityClass
 import com.example.domain.model.UrbanProblemDoc
 import com.example.domain.model.UserProfileDoc
 import com.example.domain.model.VerificationStatus
+import com.example.domain.model.WaterEvidenceClass
+import com.example.domain.model.WaterRotationNoticeDoc
 import com.google.firebase.Firebase
 import com.google.firebase.Timestamp
 import com.google.firebase.auth.FirebaseAuth
@@ -31,8 +33,6 @@ import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.tasks.await
-import java.time.LocalDate
-import java.time.ZoneId
 
 class CivicCloudRepository(
     private val db: FirebaseFirestore,
@@ -45,6 +45,8 @@ class CivicCloudRepository(
         ), context = context.applicationContext
     )
 
+    private var lastCitizenSubmitMs: Long = 0L
+
     private fun requireUserId(expectedUserId: String? = null): String {
         val uid = auth.currentUser?.uid
             ?: throw IllegalStateException("Autenticazione Google richiesta prima di accedere a Firestore.")
@@ -52,12 +54,6 @@ class CivicCloudRepository(
             check(uid == expectedUserId) { "Utente autenticato cambiato; operazione annullata." }
         }
         return uid
-    }
-
-    private fun todayRome2026(): String {
-        val today = LocalDate.now(ZoneId.of("Europe/Rome"))
-        require(today.year == 2026) { "Data fuori dal periodo operativo 2026" }
-        return today.toString()
     }
 
     private fun <T> Flow<T>.logFirestoreErrors(uid: String, path: String, op: OperationType): Flow<T> =
@@ -105,14 +101,29 @@ class CivicCloudRepository(
     fun observeCitizenReports(userId: String): Flow<List<CitizenReportDoc>> = flow {
         val uid = requireUserId(userId)
         val path = "municipalities/084011/citizen_reports"
+        val claims = auth.currentUser?.getIdToken(false)?.await()?.claims.orEmpty()
+        val staff = claims["municipalityCode"] == "084011" && claims["municipalRole"] in setOf("SINDACO", "ASSESSORE", "DIRIGENTE", "TECNICO_COMUNALE", "PROTEZIONE_CIVILE", "OPERATORE", "AUDITOR", "AMMINISTRATORE")
         val collection = db.collection("municipalities").document("084011").collection("citizen_reports")
-        val claims = auth.currentUser!!.getIdToken(false).await().claims
-        val staff = claims["municipalityCode"] == "084011" && claims["municipalRole"] in listOf("SINDACO", "ASSESSORE", "DIRIGENTE", "TECNICO_COMUNALE", "PROTEZIONE_CIVILE", "OPERATORE", "AUDITOR", "AMMINISTRATORE")
+        val query = if (staff) collection else collection.whereEqualTo("userId", uid)
         emitAll(
-            (if (staff) collection else collection.whereEqualTo("userId", uid))
+            query
                 .snapshots()
                 .map { snap ->
                     snap.toObjects(CitizenReportDoc::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)
+                        .sortedByDescending { it.createdAt ?: Timestamp(0, 0) }
+                }
+                .logFirestoreErrors(uid, path, OperationType.LIST)
+        )
+    }
+
+    fun observeWaterRotations(userId: String): Flow<List<WaterRotationNoticeDoc>> = flow {
+        val uid = requireUserId(userId)
+        val path = "municipalities/084011/water_turns"
+        emitAll(
+            db.collection("municipalities").document("084011").collection("water_turns")
+                .snapshots()
+                .map { snap ->
+                    snap.documents.map { d -> WaterRotationNoticeDoc(id = d.id, userId = d.getString("userId").orEmpty(), zoneOrStreet = d.getString("address").orEmpty(), referenceDate = d.getString("observationDate").orEmpty(), sourceUrl = d.getString("sourceUrl").orEmpty(), documentHash = d.getString("documentHash").orEmpty(), sourceClass = d.getString("sourceClass") ?: "SECONDARIA_CIVICA", scheduleStatus = d.getString("scheduleStatus") ?: "SCONOSCIUTO", scheduledWindowText = d.getString("scheduledWindowText").orEmpty(), sourcePage = d.getString("sourcePage"), createdAt = d.getTimestamp("createdAt")) }
                         .sortedByDescending { it.createdAt ?: Timestamp(0, 0) }
                 }
                 .logFirestoreErrors(uid, path, OperationType.LIST)
@@ -156,7 +167,7 @@ class CivicCloudRepository(
                 .map { snap ->
                     snap.toObjects(AuditLogDoc::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)
                         .sortedByDescending { it.createdAt ?: Timestamp(0, 0) }
-                        .take(50)
+                        .take(60)
                 }
                 .logFirestoreErrors(uid, path, OperationType.LIST)
         )
@@ -171,7 +182,7 @@ class CivicCloudRepository(
         val path = "users/$userId/profile/info"
         return try {
             val uid = requireUserId(userId)
-            val safeName = displayName.trim().ifBlank { "Operatore Comune" }.take(100)
+            val safeName = displayName.trim().ifBlank { "Utente Autenticato" }.take(100)
             val ref = db.collection("users").document(uid).collection("profile").document("info")
             val existing = ref.get().await()
             if (existing.exists()) {
@@ -209,15 +220,19 @@ class CivicCloudRepository(
         val basePath = "municipalities/084011/problems"
         return try {
             val uid = requireUserId(userId)
-            val obsDate = draft.observationDate.trim().ifBlank { todayRome2026() }
+            // Real clock ONLY — never substitute a fabricated fallback date!
+            val obsDate = draft.observationDate.trim().ifBlank { IntegrityGuard.realTodayRomeIso() }
             require(IntegrityGuard.isStrictly2026(obsDate)) {
-                "La data di osservazione deve appartenere esclusivamente al 2026."
+                "Data respinta ($obsDate): sono ammesse esclusivamente osservazioni reali dell'anno 2026."
             }
             require(draft.title.trim().length in 3..180) {
                 "Il titolo deve contenere tra 3 e 180 caratteri."
             }
             require(draft.description.trim().length in 5..3000) {
                 "La descrizione fattuale deve contenere almeno 5 caratteri."
+            }
+            require(draft.address.trim().isNotEmpty() || draft.safeLocationPrecision() == LocationPrecision.SCONOSCIUTA) {
+                "Inserire un indirizzo reale oppure selezionare Localizzazione Sconosciuta (mai coordinate di fallback)."
             }
             val precision = draft.safeLocationPrecision()
             val (safeLat, safeLon) = IntegrityGuard.validatePrecisionAndCoords(
@@ -226,6 +241,9 @@ class CivicCloudRepository(
                 lon = draft.longitude,
                 bbox = MunicipalityRegistry.CANICATTI_084011.municipalBbox
             )
+            if (draft.latitude != null && draft.longitude != null && safeLat == null && precision != LocationPrecision.SCONOSCIUTA) {
+                throw IllegalArgumentException("Coordinate fuori dal limite amministrativo reale del Comune di Canicattì (084011).")
+            }
             val finalPrecision = if (safeLat == null && precision == LocationPrecision.PUNTO) {
                 LocationPrecision.STRADA
             } else precision
@@ -234,11 +252,11 @@ class CivicCloudRepository(
                 municipalityCode = MunicipalityRegistry.CANICATTI_084011.istatCode,
                 title = draft.title.trim().take(180),
                 description = draft.description.trim().take(3000),
-                address = draft.address.trim().ifBlank { "Indirizzo non specificato" }.take(240),
+                address = draft.address.trim().ifBlank { "Localizzazione sconosciuta" }.take(240),
                 locationPrecision = finalPrecision.name,
                 latitude = safeLat,
                 longitude = safeLon,
-                responsibleAuthority = draft.responsibleAuthority.trim().ifBlank { "Comune di Canicattì" }.take(160),
+                responsibleAuthority = draft.responsibleAuthority.trim().ifBlank { "Verifica competenza necessaria" }.take(160),
                 observationDate = obsDate,
                 documentHash = draft.documentHash ?: IntegrityGuard.sha256("${draft.title}|${draft.description}|$obsDate")
             )
@@ -285,54 +303,111 @@ class CivicCloudRepository(
         }
     }
 
+    /**
+     * P0 Vertical Flow Citizen/Field Report persistence with:
+     * - Rate limiting (anti-spam / duplicate retry protection)
+     * - Real Europe/Rome timestamp + server UTC timestamp
+     * - Administrative boundary check (Canicattì 084011 bbox) — rejects out-of-bounds GPS
+     * - MIME & <= 5 MB file size validation
+     * - Strict SEGNALATO initial status (never auto-confirmed)
+     */
     suspend fun createCitizenReport(userId: String, draft: CitizenReportDoc): Result<String> {
         val path = "municipalities/084011/citizen_reports"
         return try {
             val uid = requireUserId(userId)
-            val obsDate = draft.observationDate.trim().ifBlank { todayRome2026() }
-            require(IntegrityGuard.isStrictly2026(obsDate)) {
-                "Solo segnalazioni 2026 sono ammesse."
+            val nowMs = System.currentTimeMillis()
+            require(nowMs - lastCitizenSubmitMs >= 3_000L) {
+                "Attendi almeno 3 secondi prima di inviare un'altra segnalazione (protezione rate-limit)."
+            }
+
+            val obsTsRome = draft.observationTimestampRome.trim().ifBlank { IntegrityGuard.realNowRomeIso() }
+            val obsDate = draft.observationDate.trim().ifBlank { IntegrityGuard.realTodayRomeIso() }
+            require(IntegrityGuard.isStrictly2026(obsDate) && IntegrityGuard.isStrictly2026(obsTsRome)) {
+                "Data/ora respinta ($obsTsRome): ammesse solo osservazioni reali dell'anno 2026."
             }
             require(draft.description.trim().length in 5..2000) {
-                "La descrizione deve contenere almeno 5 caratteri."
+                "La descrizione dell'osservazione reale deve contenere almeno 5 caratteri."
             }
-            val (safeLat, safeLon) = if (draft.gpsConsentGranted) {
-                IntegrityGuard.validatePrecisionAndCoords(
-                    precision = LocationPrecision.PUNTO,
-                    lat = draft.latitude,
-                    lon = draft.longitude,
-                    bbox = MunicipalityRegistry.CANICATTI_084011.municipalBbox
+
+            if (draft.mimeType != null || draft.fileSizeBytes != null) {
+                require(IntegrityGuard.isValidMediaUpload(draft.mimeType, draft.fileSizeBytes)) {
+                    "Allegato multimediale non valido: ammessi solo JPEG/PNG/WebP fino a 5 MB."
+                }
+            }
+
+            val (safeLat, safeLon, safeAcc) = if (draft.gpsConsentGranted && draft.latitude != null && draft.longitude != null) {
+                val inside = IntegrityGuard.isValidCoordinate(
+                    draft.latitude,
+                    draft.longitude,
+                    MunicipalityRegistry.CANICATTI_084011.municipalBbox
                 )
+                require(inside) {
+                    "Coordinate GPS (${"%.4f".format(draft.latitude)}, ${"%.4f".format(draft.longitude)}) fuori dal limite amministrativo reale del Comune di Canicattì (084011). Usa indirizzo manuale senza GPS o verifica posizione."
+                }
+                Triple(draft.latitude, draft.longitude, draft.gpsAccuracyMeters)
             } else {
-                null to null
+                Triple(null, null, null)
             }
+
+            require(safeLat != null || draft.address.trim().isNotEmpty()) {
+                "Fornire consenso GPS valido oppure un indirizzo stradale manuale a Canicattì."
+            }
+
             val precision = when {
                 safeLat != null && safeLon != null -> LocationPrecision.PUNTO
-                draft.address.isNotBlank() -> LocationPrecision.STRADA
+                draft.address.trim().isNotEmpty() -> LocationPrecision.STRADA
                 else -> LocationPrecision.SCONOSCIUTA
             }
-            val docRef = db.collection("municipalities").document("084011").collection("citizen_reports").document()
-            val evidence = draft.photoUri?.takeIf { it.isNotBlank() }?.let {
-                PhotoEvidence.upload(requireNotNull(context), uid, docRef.id, it)
-            }
+
             val contentHash = IntegrityGuard.sha256(
-                "${draft.category}|${draft.address.trim().lowercase()}|${draft.description.trim().lowercase()}|$obsDate"
+                "${draft.category}|${draft.address.trim().lowercase()}|${draft.description.trim().lowercase()}|$obsDate|${draft.photoMetadataHash ?: ""}"
             )
+
+            val initialWaterEvidence = if (draft.category == "perdite_acqua" && draft.waterEvidenceClass == null) {
+                WaterEvidenceClass.ACQUA_VISIBILE.name
+            } else draft.waterEvidenceClass
+
             val sanitized = draft.copy(
                 municipalityCode = MunicipalityRegistry.CANICATTI_084011.istatCode,
                 description = draft.description.trim().take(2000),
-                address = draft.address.trim().ifBlank { "Indirizzo da verificare" }.take(240),
+                address = draft.address.trim().ifBlank { "Solo coordinate GPS dispositivo" }.take(240),
                 locationPrecision = precision.name,
                 latitude = safeLat,
                 longitude = safeLon,
+                gpsAccuracyMeters = safeAcc,
                 moderationStatus = VerificationStatus.SEGNALATO.name,
-                photoUri = evidence?.first,
-                photoMetadataHash = evidence?.second,
+                waterEvidenceClass = initialWaterEvidence,
                 contentHash = contentHash,
-                observationDate = obsDate
+                observationDate = obsDate,
+                observationTimestampRome = obsTsRome
             )
-            docRef.set(sanitized.toCreateMap(uid)).await()
-            appendAuditLog(uid, "CREATE_CITIZEN_REPORT", "CitizenReport", docRef.id, "Segnalazione cittadina (${sanitized.category}) in attesa verifica")
+            val reportKey = IntegrityGuard.sha256("$uid|$contentHash|${sanitized.latitude}|${sanitized.longitude}|${sanitized.gpsConsentGranted}")
+            val docRef = db.collection("municipalities").document("084011").collection("citizen_reports").document(reportKey)
+            val photo = draft.photoUri?.takeIf { it.isNotBlank() }?.let {
+                PhotoEvidence.uploadSanitized(requireNotNull(context), uid, docRef.id, it, requireNotNull(draft.photoMetadataHash))
+            }
+            requireUserId(uid)
+            val finalReport = sanitized.copy(photoUri = photo?.first, photoMetadataHash = photo?.second)
+            val allowed = setOf("userId", "municipalityCode", "category", "description", "address", "locationPrecision", "latitude", "longitude", "moderationStatus", "privacyAnonymized", "gpsConsentGranted", "contentHash", "observationDate", "createdAt", "updatedAt", "photoUri", "photoMetadataHash")
+            try {
+                docRef.set(finalReport.toCreateMap(uid).filterKeys { it in allowed }).await()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                val existing = docRef.get(com.google.firebase.firestore.Source.SERVER).await()
+                require(existing.exists() && existing.getString("userId") == uid &&
+                    existing.getString("contentHash") == contentHash &&
+                    existing.getString("photoMetadataHash") == photo?.second) { "Invio non confermato" }
+                return Result.success(docRef.id)
+            }
+            lastCitizenSubmitMs = nowMs
+            appendAuditLog(
+                uid,
+                "CREATE_CITIZEN_REPORT",
+                "CitizenReport",
+                docRef.id,
+                "Segnalazione (${sanitized.category}) in stato SEGNALATO • GPS=${safeLat != null} (±${safeAcc?.toInt() ?: "N/D"}m) • EXIF_rimosso=${sanitized.exifStripped}"
+            )
             Result.success(docRef.id)
         } catch (e: CancellationException) {
             throw e
@@ -342,22 +417,51 @@ class CivicCloudRepository(
         }
     }
 
-    suspend fun updateCitizenReportStatus(
+    /**
+     * P0 Water & Urban Protocol Transition (05_PROTOCOLLO_ACQUA.txt):
+     * Records author, timestamp, mandatory motivation, internal assignment, and required repair evidence before RISOLTO.
+     */
+    suspend fun updateCitizenReportWorkflow(
         userId: String,
+        actorDisplayName: String,
         reportId: String,
-        newStatus: VerificationStatus
+        newStatus: VerificationStatus,
+        transitionReason: String,
+        waterEvidenceClass: WaterEvidenceClass? = null,
+        assignedTo: String? = null,
+        assignedAuthority: String? = null,
+        repairEvidenceNote: String? = null
     ): Result<Unit> {
         val path = "municipalities/084011/citizen_reports/$reportId"
         return try {
             val uid = requireUserId(userId)
+            val reasonClean = transitionReason.trim()
+            require(reasonClean.length >= 10) {
+                "Motivazione obbligatoria (min. 10 caratteri) per ogni transizione di stato."
+            }
+            if (newStatus == VerificationStatus.RISOLTO) {
+                require(!repairEvidenceNote.isNullOrBlank() && repairEvidenceNote.trim().length >= 10) {
+                    "Impossibile segnare RISOLTO senza evidenza reale e documentata della riparazione (min. 10 caratteri)."
+                }
+            }
+            val payload = buildMap<String, Any> {
+                put("moderationStatus", newStatus.name)
+
+                put("updatedAt", FieldValue.serverTimestamp())
+            }
             db.collection("municipalities").document("084011").collection("citizen_reports").document(reportId)
-                .update(
-                    mapOf(
-                        "moderationStatus" to newStatus.name,
-                        "updatedAt" to FieldValue.serverTimestamp()
-                    )
-                ).await()
-            appendAuditLog(uid, "MODERATE_CITIZEN_REPORT", "CitizenReport", reportId, "Moderazione -> ${newStatus.name}")
+                .update(payload).await()
+            appendAuditLog(
+                uid,
+                "WORKFLOW_${newStatus.name}",
+                "CitizenReport",
+                reportId,
+                "Autore=$actorDisplayName | Stato->${newStatus.name} | Motivazione=${reasonClean.take(180)}" +
+                    (assignedTo?.let { " | Assegnato=$it" } ?: "") +
+                    (assignedAuthority?.let { " | Autorità=$it" } ?: "") +
+                    (waterEvidenceClass?.let { " | Evidenza=${it.name}" } ?: "") +
+                    (repairEvidenceNote?.let { " | ProvaRiparazione=${it.take(120)}" } ?: "")
+            )
             Result.success(Unit)
         } catch (e: CancellationException) {
             throw e
@@ -367,18 +471,63 @@ class CivicCloudRepository(
         }
     }
 
+    /**
+     * P0 Water Distribution Rotation Import/Registration (Official AICA/Comune vs Secondary Civic).
+     */
+    suspend fun createWaterRotationNotice(userId: String, draft: WaterRotationNoticeDoc): Result<String> {
+        val path = "municipalities/084011/water_turns"
+        return try {
+            val uid = requireUserId(userId)
+            val refDate = draft.referenceDate.trim()
+            val importDate = IntegrityGuard.realTodayRomeIso()
+            require(IntegrityGuard.isStrictly2026(refDate) && IntegrityGuard.isStrictly2026(importDate)) {
+                "Solo documenti turnazione idrica con data di riferimento 2026 sono ammessi."
+            }
+            require(draft.zoneOrStreet.trim().length >= 2) { "Indicare zona o strada reale." }
+            require(draft.sourceUrl.trim().startsWith("https://")) { "URL sorgente HTTPS obbligatorio per la provenienza." }
+            val hash = draft.documentHash.trim().lowercase()
+            require(hash.matches(Regex("[a-f0-9]{64}"))) { "SHA-256 del documento originale obbligatorio (dichiarato, non verificato)." }
+            val sanitized = draft.copy(
+                municipalityCode = MunicipalityRegistry.CANICATTI_084011.istatCode,
+                zoneOrStreet = draft.zoneOrStreet.trim().take(200),
+                scheduledWindowText = draft.scheduledWindowText.trim().take(300),
+                sourceUrl = draft.sourceUrl.trim().take(500),
+                sourcePage = draft.sourcePage?.trim()?.ifBlank { null }?.take(60),
+                documentHash = hash,
+                referenceDate = refDate,
+                importDate = importDate,
+                notes = draft.notes?.trim()?.ifBlank { null }?.take(1000)
+            )
+            val docRef = db.collection("municipalities").document("084011").collection("water_turns").document()
+            docRef.set(mapOf("observationDate" to refDate, "address" to sanitized.zoneOrStreet, "scheduledWindowText" to sanitized.scheduledWindowText, "sourceClass" to sanitized.safeSourceClass().name, "scheduleStatus" to sanitized.safeScheduleStatus().name, "sourcePage" to sanitized.sourcePage, "sourceUrl" to sanitized.sourceUrl, "documentHash" to hash, "userId" to uid, "createdAt" to FieldValue.serverTimestamp())).await()
+            appendAuditLog(
+                uid,
+                "IMPORT_WATER_ROTATION",
+                "WaterRotationNotice",
+                docRef.id,
+                "${sanitized.sourceClass} | ${sanitized.zoneOrStreet} | Stato=${sanitized.scheduleStatus} | Ref=$refDate | SHA256=${hash.take(12)}"
+            )
+            Result.success(docRef.id)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.CREATE, path)
+            Result.failure(e)
+        }
+    }
+
     suspend fun createIntervention(userId: String, draft: InterventionDoc): Result<String> {
         val path = "municipalities/084011/interventions"
         return try {
             val uid = requireUserId(userId)
-            val obsDate = draft.observationDate.trim().ifBlank { todayRome2026() }
+            val obsDate = draft.observationDate.trim().ifBlank { IntegrityGuard.realTodayRomeIso() }
             require(IntegrityGuard.isStrictly2026(obsDate)) { "Solo interventi 2026 ammessi." }
             require(draft.problemId.isNotBlank()) { "Intervento deve essere collegato a una criticità." }
             require(draft.title.trim().length in 3..180) { "Titolo intervento non valido." }
             val sanitized = draft.copy(
                 municipalityCode = MunicipalityRegistry.CANICATTI_084011.istatCode,
                 title = draft.title.trim().take(180),
-                responsibleAuthority = draft.responsibleAuthority.trim().ifBlank { "Comune di Canicattì" }.take(160),
+                responsibleAuthority = draft.responsibleAuthority.trim().ifBlank { "Ufficio Tecnico Comune di Canicattì" }.take(160),
                 observationDate = obsDate
             )
             val docRef = db.collection("municipalities").document("084011").collection("interventions").document()
@@ -393,9 +542,6 @@ class CivicCloudRepository(
         }
     }
 
-    /**
-     * Authorized institutional 2026 CSV/JSON dataset import for restricted municipal modules (Section 6 & 9).
-     */
     suspend fun importInstitutionalDataset2026(
         userId: String,
         moduleId: Int,
@@ -419,7 +565,7 @@ class CivicCloudRepository(
                 municipalityCode = MunicipalityRegistry.CANICATTI_084011.istatCode,
                 moduleId = moduleId.toLong(),
                 title = title.trim().take(180),
-                sourceAuthority = sourceAuthority.trim().ifBlank { "Comune di Canicattì" }.take(160),
+                sourceAuthority = sourceAuthority.trim().ifBlank { "Ente da verificare" }.take(160),
                 format = format.uppercase(),
                 recordCount = recordCount.toLong(),
                 contentHash = hash,

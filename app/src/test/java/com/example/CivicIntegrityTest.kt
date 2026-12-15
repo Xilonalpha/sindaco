@@ -4,13 +4,17 @@ import com.example.core.integrity.IntegrityGuard
 import com.example.core.integrity.MunicipalityRegistry
 import com.example.data.local.ObservationEntity
 import com.example.data.repository.ReportExporter
+import com.example.domain.model.CollaudoOutcome
 import com.example.domain.model.EvidenceType
 import com.example.domain.model.LocationPrecision
 import com.example.domain.model.ModuleCatalog
 import com.example.domain.model.ObservationKind
 import com.example.domain.model.PriorityClass
+import com.example.domain.model.SensorConnectorRegistry
+import com.example.domain.model.SourceStatus
 import com.example.domain.model.UrbanProblemDoc
 import com.example.domain.model.VerificationStatus
+import com.example.domain.model.WorkspaceRole
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -22,8 +26,10 @@ import org.junit.Test
  * - Strict 2026 temporal gating (never accepts historical or future observations)
  * - Zero fallback coordinates for unknown locations or (0.0, 0.0) null-island
  * - Deterministic priority classification with zero arbitrary numeric scores
- * - Prompt injection sanitization for external municipal web extracts
- * - Exhaustive 40-module catalog coverage
+ * - Media upload MIME/5MB guard and Haversine <50m proximity duplicate detector
+ * - Exhaustive 40-module catalog + 28 verified sources (including secondary civic tagging)
+ * - P1 read-only sensor registry (no valve control, no surveillance) & 12-point Collaudo initialized to NON_ESEGUITO
+ * - Strict role separation (CITTADINO/AUDITOR/SINDACO cannot moderate)
  * - Verifiable report export without simulated records
  */
 class CivicIntegrityTest {
@@ -33,7 +39,7 @@ class CivicIntegrityTest {
     @Test
     fun `strict 2026 filter accepts valid 2026 ISO dates and rejects non-2026`() {
         assertTrue(IntegrityGuard.isStrictly2026("2026-01-01"))
-        assertTrue(IntegrityGuard.isStrictly2026("2026-06-15T14:30:00+02:00"))
+        assertTrue(IntegrityGuard.isStrictly2026("2026-12-15T14:30:00+01:00"))
         assertTrue(IntegrityGuard.isStrictly2026("2026-12-31T23:59:59Z"))
 
         assertFalse(IntegrityGuard.isStrictly2026("2025-12-31"))
@@ -53,7 +59,6 @@ class CivicIntegrityTest {
         assertFalse(IntegrityGuard.isValidCoordinate(Double.NaN, 13.8485, canicatti.municipalBbox))
         assertFalse(IntegrityGuard.isValidCoordinate(null, null, canicatti.municipalBbox))
 
-        // Unknown location MUST always strip coordinates to null (never center fallback)
         val (latUnknown, lonUnknown) = IntegrityGuard.validatePrecisionAndCoords(
             precision = LocationPrecision.SCONOSCIUTA,
             lat = 37.3596,
@@ -63,7 +68,6 @@ class CivicIntegrityTest {
         assertNull(latUnknown)
         assertNull(lonUnknown)
 
-        // Exact coordinate inside bbox is preserved
         val (latExact, lonExact) = IntegrityGuard.validatePrecisionAndCoords(
             precision = LocationPrecision.PUNTO,
             lat = 37.3596,
@@ -72,6 +76,50 @@ class CivicIntegrityTest {
         )
         assertEquals(37.3596, latExact!!, 0.0001)
         assertEquals(13.8485, lonExact!!, 0.0001)
+    }
+
+    @Test
+    fun `media upload guard enforces image MIME allowlist and 5MB cap`() {
+        assertTrue(IntegrityGuard.isValidMediaUpload("image/jpeg", 512_000L))
+        assertTrue(IntegrityGuard.isValidMediaUpload("image/png", IntegrityGuard.MAX_MEDIA_BYTES))
+        assertTrue(IntegrityGuard.isValidMediaUpload("image/webp", 1024L))
+
+        assertFalse(IntegrityGuard.isValidMediaUpload("image/jpeg", IntegrityGuard.MAX_MEDIA_BYTES + 1L))
+        assertFalse(IntegrityGuard.isValidMediaUpload("image/jpeg", 0L))
+        assertFalse(IntegrityGuard.isValidMediaUpload("application/pdf", 10_000L))
+        assertFalse(IntegrityGuard.isValidMediaUpload("text/html", 100L))
+        assertFalse(IntegrityGuard.isValidMediaUpload(null, 1000L))
+    }
+
+    @Test
+    fun `haversine distance identifies nearby duplicate reports under 50 meters`() {
+        val dSame = IntegrityGuard.haversineMeters(37.35960, 13.84850, 37.35960, 13.84850)
+        assertEquals(0.0, dSame, 0.01)
+
+        // ~22 meters north
+        val dNear = IntegrityGuard.haversineMeters(37.35960, 13.84850, 37.35980, 13.84850)
+        assertTrue("Expected distance < 50m, got $dNear", dNear in 15.0..30.0)
+
+        // ~1.1 km away
+        val dFar = IntegrityGuard.haversineMeters(37.35960, 13.84850, 37.36960, 13.84850)
+        assertTrue("Expected distance > 500m, got $dFar", dFar > 500.0)
+    }
+
+    @Test
+    fun `role separation grants full authorization to Mayor and restricts Citizen and Auditor`() {
+        assertFalse(WorkspaceRole.CITTADINO.canModerate)
+        assertFalse(WorkspaceRole.CITTADINO.canAssign)
+        assertFalse(WorkspaceRole.AUDITOR.canModerate)
+        assertFalse(WorkspaceRole.AUDITOR.canAssign)
+
+        assertTrue(WorkspaceRole.SINDACO.canModerate)
+        assertTrue(WorkspaceRole.SINDACO.canAssign)
+        assertTrue(WorkspaceRole.OPERATORE.canModerate)
+        assertTrue(WorkspaceRole.OPERATORE.canAssign)
+        assertTrue(WorkspaceRole.TECNICO_COMUNALE.canModerate)
+        assertFalse(WorkspaceRole.TECNICO_COMUNALE.canAssign)
+        assertTrue(WorkspaceRole.AMMINISTRATORE.canModerate)
+        assertTrue(WorkspaceRole.AMMINISTRATORE.canAssign)
     }
 
     @Test
@@ -145,13 +193,32 @@ class CivicIntegrityTest {
     }
 
     @Test
-    fun `module catalog covers all 40 unique municipal modules and 25 sources`() {
+    fun `module catalog covers 40 modules, 28 sources, secondary civic flags, and unexecuted Collaudo checklist`() {
         assertEquals(40, ModuleCatalog.allModules.size)
         assertEquals((1..40).toList(), ModuleCatalog.allModules.map { it.id })
-        assertEquals(25, ModuleCatalog.allSources.size)
-        assertEquals(25, ModuleCatalog.allSources.map { it.sourceId }.distinct().size)
+        assertEquals(28, ModuleCatalog.allSources.size)
+        assertEquals(28, ModuleCatalog.allSources.map { it.sourceId }.distinct().size)
         assertEquals("084011", canicatti.istatCode)
         assertEquals("Europe/Rome", canicatti.timeZoneId)
+
+        // Verify secondary civic water calendars are explicitly flagged as unofficial
+        val secondarySources = ModuleCatalog.allSources.filter { it.isSecondaryUnofficial }
+        assertEquals(2, secondarySources.size)
+        assertTrue(secondarySources.any { it.url.contains("turniacquacanicatti.it") })
+        assertTrue(secondarySources.any { it.url.contains("canicattitoday.it") })
+
+        // Verify 12-point Collaudo checklist starts strictly NON_ESEGUITO (never fake PASS)
+        val checklist = SensorConnectorRegistry.initialCollaudoChecklist
+        assertEquals(12, checklist.size)
+        assertTrue(checklist.all { it.outcome == CollaudoOutcome.NON_ESEGUITO })
+
+        // Verify P1 external telemetry connectors are strictly read-only and never falsely active
+        val p1 = SensorConnectorRegistry.p1Connectors
+        assertEquals(4, p1.size)
+        val externalTelemetry = p1.filter { it.connectorId != "P1_ISPEZIONI_MOBILI" }
+        assertEquals(3, externalTelemetry.size)
+        assertTrue(externalTelemetry.all { it.readOnly })
+        assertTrue(externalTelemetry.all { it.status == com.example.domain.model.ModuleOperationalStatus.IN_ATTESA_DI_ACCESSO_AI_DATI })
     }
 
     @Test
@@ -242,7 +309,6 @@ class CivicIntegrityTest {
         assertTrue(datasetJson.contains("\"referenceYear\": 2026"))
         assertTrue(datasetJson.contains("\"latitude\": null"))
 
-        // GeoJSON must not include unknown-location problems; only localized observation
         val geoJson = ReportExporter.buildGeoJsonExport(
             observations = listOf(localizedObs),
             gisFeatures = emptyList(),

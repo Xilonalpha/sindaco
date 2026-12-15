@@ -1,0 +1,4 @@
+# Replace with your actual DNS name before use.
+ai.example.invalid {
+    reverse_proxy /ai 127.0.0.1:8780
+}

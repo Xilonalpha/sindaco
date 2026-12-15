@@ -1,0 +1,200 @@
+================================================================================
+XILON CIVITAS AI — COMUNE DI CANICATTÌ (ISTAT 084011)
+LISTA COMPLETĂ A AUTORIZĂRILOR NECESARE DE LA PRIMAR ȘI INSTITUȚII
+pentru trecerea aplicației în operare reală și oficială (2026)
+================================================================================
+
+CUPRINS:
+1. Rezumat executiv: ce trebuie semnat pentru Ziua 1 vs. Etapa 2
+2. Lista completă a autorizărilor (Comune di Canicattì, DPO, Ufficio Tecnico, AICA)
+3. Model 1 (IT): Schema di Delibera / Accordo di Sperimentazione Pilota
+4. Model 2 (IT): Nomina a Responsabile del Trattamento (Art. 28 GDPR) + Informativa
+5. Model 3 (IT): Richiesta Ufficiale Dati & Convocazione Tavolo Tecnico (SITR / AICA)
+6. Checklist rapid pentru întâlnirea cu Primarul din Canicattì
+
+--------------------------------------------------------------------------------
+1. REZUMAT EXECUTIV: CE ÎȚI TREBUIE CA SĂ PORNEȘTI REAL
+--------------------------------------------------------------------------------
+Faza A — PORNIRE IMEDIATĂ PE TEREN (Pilot real P0 — poate începe din Ziua 1):
+  [1] Acord scris / Delibera di Giunta pentru un proiect pilot (ex. 60–90 zile)
+  [2] Desemnarea unui Referente Tecnico Comunale (din Ufficio Tecnico)
+  [3] Lista oficială cu conturile Google autorizate pentru Primar / Operatori / Tehnicieni
+  [4] Acord GDPR (Art. 28) avizat de DPO-ul Primăriei + Informativa pentru cetățeni
+  [5] Autorizarea utilizării numelui/stemei "Comune di Canicattì" strict pentru pilot
+
+  --> Cu aceste 5 puncte, aplicația operează 100% REAL:
+      * Cetățenii intră LIBER (fără cont Google, fără parolă), fac poze (EXIF șters automat + SHA-256),
+        trimit GPS real (±m) pe harta stradală/satelit a orașului Canicattì și consultă info publice.
+      * Primarul și operatorii autorizați intră prin Google Sign-In securizat și au control total:
+        verificare, confirmare, asignare, protocol apă cu dovadă de reparație, audit log,
+        40 module, asistent AI și export Dossier del Sindaco.
+
+Faza B — INTEGRARE DATE INTERNE & APĂ (Etapa 2 — după masa tehnică):
+  [6] Dispoziție către Ufficio Tecnico / SITR pentru date GIS & lucrări publice 2026 (read-only)
+  [7] Canal oficial pentru Albo Pretorio / Protezione Civile (ordonanțe și avize 2026)
+  [8] Convenție / Protocol operațional cu AICA (Gestore Idrico Agrigento) pentru:
+      - turnuri oficiale de apă și avize Canicattì;
+      - predarea sesizărilor confirmate de pierderi de apă către echipele AICA;
+      - telemetrie agregată presiune/debit STRICT READ-ONLY (fără control vane!).
+  [9] (Opțional) Acord + DPIA separată pentru camere publice/Polizia Municipale
+      (STRICT fără recunoaștere facială și fără urmărire numere de înmatriculare).
+
+--------------------------------------------------------------------------------
+2. DETALIEREA COMPLETĂ A AUTORIZĂRILOR NECESARE
+--------------------------------------------------------------------------------
+
+A. AUTORIZAREA ADMINISTRATIVĂ (Semnată de Sindaco / Giunta Comunale)
+   - Tip act: Delibera di Giunta Comunale (sau Determina Dirigenziale + Protocollo d'Intesa)
+   - Obiect: "Avvio sperimentazione gratuita / pilota piattaforma XILON CIVITAS AI
+     per monitoraggio criticità urbane (perdite idriche, viabilità, rifiuti, manutenzione)"
+   - Clauze obligatorii:
+     * Durata pilotului (ex. 90 zile) și modalitatea de evaluare (Collaudo 12 puncte);
+     * Definirea rolurilor: Primarul (autoritate executivă și acces complet),
+       Referente Tecnico (Ufficio Tecnico), Operatori/Tehnicieni, Cetățeni (acces liber);
+     * Autorizarea temporară de folosire a identității "Comune di Canicattì — Pilota 2026";
+     * Precizarea clară că sistemul este instrument de suport operațional și NU înlocuiește
+       numerele de urgență (112 / 115 / Protezione Civile / Pronto Intervento AICA).
+
+B. AUTORIZAREA PRIVACY / GDPR (Semnată de Titolare = Comune + aviz DPO)
+   - Titolare del Trattamento: Comune di Canicattì (reprezentat de Sindaco)
+   - Responsabile del Trattamento (Art. 28 GDPR): XilonDev / furnizorul aplicației
+   - Documente necesare:
+     1) Atto di nomina a Responsabile del Trattamento (Art. 28 Reg. UE 2016/679);
+     2) Informativa privacy per i cittadini (Art. 13 GDPR) publicată pe site-ul Primăriei
+        și afișată în aplicație;
+     3) Reguli de retenție a datelor (ex. păstrare fotografii sanitizate fără EXIF 12–24 luni,
+        păstrare Audit Log conform normelor AgID);
+     4) Confirmare tehnică: procesare și stocare date în regiune UE (Google Cloud / Firebase UE),
+        eliminare automată metadate EXIF la încărcare, interzicere colectare fețe/numere auto;
+     5) DPIA (Valutazione d'Impatto) — obligatorie DOAR dacă ulterior se conectează camere video
+        sau senzori/monitorizare continuă a spațiilor publice.
+
+C. AUTORIZAREA DE ACCES LA DATELE INTERNE ALE PRIMĂRIEI (Dirigenti / Ufficio Tecnico)
+   - SITR & Ufficio Tecnico:
+     * Straturi GIS / Shapefile / GeoJSON ale drumurilor, clădirilor publice, școlilor, iluminatului;
+     * Registrul intervențiilor și lucrărilor publice 2026 (cu coduri CUP / CIG, sume alocate vs. plătite).
+   - Protezione Civile & Segreteria Generale:
+     * Flux / export oficial al ordonanțelor primarului (ex. COC) și avizelor de urgență 2026.
+   - Regula de aur: acces STRICT READ-ONLY (doar citire), zero credențiale personale,
+     autentificare prin conturi instituționale de serviciu.
+
+D. AUTORIZAREA ȘI CONVENȚIA CU AICA (GESTORE IDRICO)
+   - IMPORTANT: Rețeaua de apă potabilă și turnurile din Canicattì sunt administrate de AICA,
+     nu direct de Primărie. Primarul trebuie să semneze scrisoarea instituțională de convocare
+     a unei mese tehnice comune (Comune di Canicattì + AICA + XilonDev).
+   - Ce trebuie autorizat de AICA:
+     1) Acces la calendarul oficial al turnurilor idrice (API / JSON / CSV / PDF structurat);
+     2) Procedură de preluare a sesizărilor confirmate de pierderi de apă;
+     3) (Faza P1) Acces MQTT/REST STRICT READ-ONLY la presiune/debit agregat pe districte
+        (fără acces la SCADA de comandă, fără control vane, fără hărți sensibile ale conductelor).
+
+E. SECURITATE & CONFORMITATE AGID / CLOUD PA (Pentru trecerea din Pilot în Producție Permanentă)
+   - Pentru faza de PILOT (test controlat): Google Sign-In + Firebase App Check + Firestore Rules
+     Zero-Trust + Audit Log imutabil sunt suficiente.
+   - Pentru trecerea în PRODUCȚIE PERMANENTĂ (după succesul pilotului):
+     * Verificare conformitate ACN / AgID Cloud per la PA (calificare serviciu cloud SaaS);
+     * Integrare opțională SPID / CIE pentru funcționarii publici (în locul sau pe lângă Google);
+     * Publicarea aplicației pe Google Play Store sub contul oficial al Comune di Canicattì
+       sau sub licență autorizată scris de Primărie.
+
+--------------------------------------------------------------------------------
+3. MODEL 1 (ITALIANĂ) — SCHEMA DI ACCORDO DI SPERIMENTAZIONE PILOTA
+   (Gata de predat Secretarului General / Gabinetto del Sindaco)
+--------------------------------------------------------------------------------
+COMUNE DI CANICATTÌ (Libero Consorzio Comunale di Agrigento)
+Codice ISTAT: 084011
+
+OGGETTO: Avvio sperimentazione pilota della piattaforma digitale "XILON CIVITAS AI"
+         per il monitoraggio territoriale e la gestione delle criticità urbane (2026).
+
+TRA
+Il Comune di Canicattì, con sede in Corso Umberto I, rappresentato dal Sindaco pro tempore
+(di seguito "Comune")
+E
+XilonDev, proponente tecnico della piattaforma XILON CIVITAS AI (di seguito "Soggetto Proponente").
+
+PREMESSO CHE:
+- Il Comune intende valutare strumenti digitali basati esclusivamente su dati reali e verificabili
+  a supporto della gestione di perdite idriche, viabilità, rifiuti e manutenzione urbana;
+- La piattaforma consente ai cittadini l'invio libero di segnalazioni (foto senza metadati EXIF
+  e posizione GPS facoltativa con precisione in metri) e riserva al Sindaco e agli operatori
+  autorizzati l'accesso completo agli strumenti di verifica, assegnazione e rendicontazione;
+- Nessun dato simulato viene introdotto e una segnalazione fotografica non costituisce diagnosi
+  tecnica automatica delle condotte.
+
+SI CONVIENE QUANTO SEGUE:
+Art. 1 (Oggetto e Durata): È autorizzata una fase pilota controllata della durata di ___ giorni
+       (dal ___/___/2026 al ___/___/2026) senza oneri economici per l'Ente [oppure: secondo atto ___].
+Art. 2 (Referente e Ruoli): Il Comune individua quale Referente Tecnico ________________________
+       e autorizza i seguenti account operativi per l'accesso protetto: ________________________.
+Art. 3 (Accesso Cittadini): I residenti accedono liberamente senza registrazione esclusivamente
+       alle funzioni di segnalazione e informazione pubblica.
+Art. 4 (Privacy e Sicurezza): Il trattamento avviene nel rispetto del GDPR (Reg. UE 2016/679)
+       previa nomina del Responsabile del Trattamento (Art. 28) e parere del DPO comunale.
+Art. 5 (Indicatori di Collaudo): Al termine del pilota saranno valutati: tempo di acquisizione,
+       tempo di presa in carico, precisione localizzazione (±m), % segnalazioni verificate e
+       tempo di risoluzione con prova documentata.
+
+Canicattì, ___/___/2026
+Per il Comune di Canicattì (Il Sindaco): _______________________
+Per XilonDev: _______________________
+
+--------------------------------------------------------------------------------
+4. MODEL 2 (ITALIANĂ) — CLAUZE ESENȚIALE NOMINA GDPR ART. 28
+   (De transmis către DPO-ul Comune di Canicattì)
+--------------------------------------------------------------------------------
+OGGETTO: Nomina a Responsabile del Trattamento ex Art. 28 Regolamento (UE) 2016/679 (GDPR)
+         nell'ambito del progetto pilota XILON CIVITAS AI — Comune di Canicattì.
+
+- Titolare del Trattamento: Comune di Canicattì.
+- Responsabile del Trattamento: XilonDev.
+- Finalità: Raccolta segnalazioni urbane geolocalizzate (facoltative), gestione protocollo di
+  verifica tecnica, audit log delle transizioni di stato, consultazione dati pubblici 2026.
+- Misure tecniche già implementate:
+  1. Rimozione automatica dei metadati EXIF da ogni fotografia prima del salvataggio (SHA-256);
+  2. Consenso esplicito per acquisizione GPS e possibilità di invio tramite solo indirizzo manuale;
+  3. Avviso obbligatorio di esclusione di volti e targhe automobilistiche;
+  4. Separazione rigida tra accesso libero cittadini (solo segnalazione/info) e accesso autenticato
+     Google Sign-In riservato al Sindaco e agli operatori autorizzati;
+  5. Audit Log immutabile delle azioni operative e validazione server-side (Firestore Security Rules).
+- Conservazione: Foto e segnalazioni conservate per ___ mesi dalla chiusura; Audit Log secondo
+  policy dell'Ente; cancellazione o restituzione integrale al termine del pilota.
+
+--------------------------------------------------------------------------------
+5. MODEL 3 (ITALIANĂ) — RICHIESTA INCONTRO TECNICO & DATI (COMUNE / SITR / AICA)
+--------------------------------------------------------------------------------
+Oggetto: Richiesta incontro tecnico e disponibilità dati in sola lettura — progetto pilota
+         XILON CIVITAS AI (Comune di Canicattì, ISTAT 084011).
+
+Spett.le Sig. Sindaco del Comune di Canicattì,
+Spett.le Ufficio Tecnico / SITR / Protezione Civile,
+Spett.le AICA — Azienda Idrica Comuni Agrigentini,
+
+al fine di attivare la fase operativa del pilota XILON CIVITAS AI per il territorio di Canicattì,
+si richiede la convocazione di un tavolo tecnico per valutare, nei limiti delle autorizzazioni,
+delle licenze e della normativa GDPR, la messa a disposizione in SOLA LETTURA dei seguenti flussi:
+
+1. Cartografia SITR e inventari stradali comunali (Comune di Canicattì);
+2. Turnazioni idriche ufficiali e avvisi di interruzione per Canicattì (AICA / Comune);
+3. Registro guasti e stato avanzamento interventi manutentivi 2026;
+4. Dati aggregati di pressione e portata idrica per distretto in sola lettura (AICA — nessun
+   controllo remoto di valvole né pubblicazione di planimetrie sensibili delle condotte);
+5. Inventari illuminazione pubblica, ordinanze e lavori pubblici 2026 (CUP/CIG).
+
+Non si richiedono credenziali personali né accessi indiscriminati. Ogni integrazione avverrà
+solo dopo definizione formale di finalità, ruoli privacy, sicurezza, conservazione e collaudo.
+
+Cordiali saluti,
+XilonDev — Progetto Pilota XILON CIVITAS AI (Canicattì 2026)
+
+--------------------------------------------------------------------------------
+6. CHECKLIST RAPID DE LUAT LA ÎNTÂLNIREA CU PRIMARUL
+--------------------------------------------------------------------------------
+[ ] 1. Telefonul tău cu APK-ul instalat (demonstrare LIVE: Mod Cetățean fără cont -> Foto + GPS
+       -> comutare în Accesso Sindaco -> Hartă reală Canicattì -> Protocol Apă -> Dossier Sindaco)
+[ ] 2. Acest fișier tipărit (Modelele 1, 2, 3)
+[ ] 3. Solicitare concretă la finalul ședinței (3 semnături / numiri):
+       a) OK scris pe pilot (60–90 zile);
+       b) Numele Referentului Tehnic + contactul DPO-ului Primăriei;
+       c) Scrisoarea Primăriei către AICA pentru masa tehnică pe turnuri/pierderi de apă.
+================================================================================

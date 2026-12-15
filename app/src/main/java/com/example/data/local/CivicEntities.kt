@@ -101,3 +101,35 @@ data class GisFeatureEntity(
     val sourceId: String,
     val retrievalDateIso: String
 )
+
+/**
+ * Local on-device citizen report submitted via Open Citizen Access (no Google account required).
+ * Persisted cleanly in Room without unauthenticated Firestore writes; synced to Cloud Firestore
+ * once an authorized Mayor/Operator account signs in via Google Sign-In.
+ */
+@Entity(tableName = "local_citizen_reports_2026")
+data class LocalCitizenReportEntity(
+    @PrimaryKey val localId: String,
+    val category: String,
+    val description: String,
+    val address: String,
+    val locationPrecision: String,
+    val latitude: Double?,
+    val longitude: Double?,
+    val gpsAccuracyMeters: Double?,
+    val waterEvidenceClass: String?,
+    val privacyAnonymized: Boolean,
+    val gpsConsentGranted: Boolean,
+    val exifStripped: Boolean,
+    val photoUri: String?,
+    val photoMetadataHash: String?,
+    val mimeType: String?,
+    val fileSizeBytes: Long?,
+    val aiVisualObservation: String?,
+    val aiLimitations: String?,
+    val contentHash: String,
+    val observationDate: String,
+    val observationTimestampRome: String,
+    val syncedToCloud: Boolean = false
+)
+

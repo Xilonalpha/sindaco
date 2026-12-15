@@ -22,9 +22,11 @@ import com.example.data.local.CivicDatabase
 import com.example.data.repository.CivicAiRepository
 import com.example.data.repository.CivicCloudRepository
 import com.example.data.repository.CivicIngestionRepository
+import com.example.ui.CitizenPortalViewModel
 import com.example.ui.CivicAppShell
 import com.example.ui.CivicViewModel
 import com.example.ui.screens.AuthScreen
+import com.example.ui.screens.CitizenPortalShell
 import com.example.ui.theme.XilonCivitasTheme
 import com.google.firebase.Firebase
 import com.google.firebase.auth.auth
@@ -52,17 +54,45 @@ private fun XilonCivitasRoot() {
     val auth = Firebase.auth
     val currentUser by auth.authStateFlow().collectAsStateWithLifecycle(initialValue = auth.currentUser)
     var preAuthLanguage by remember { mutableStateOf(AppLanguage.IT) }
+    var showMayorLogin by remember { mutableStateOf(false) }
 
     val user = currentUser
     if (user == null) {
-        AuthScreen(
-            language = preAuthLanguage,
-            onLanguageChange = { preAuthLanguage = it },
-            onAuthSuccess = {}
-        )
+        if (showMayorLogin) {
+            AuthScreen(
+                language = preAuthLanguage,
+                onLanguageChange = { preAuthLanguage = it },
+                onAuthSuccess = { showMayorLogin = false },
+                onBackToCitizenPortal = { showMayorLogin = false }
+            )
+        } else {
+            // Open Citizen Portal — ZERO Google account or registration required, ZERO Firestore calls
+            val citizenVm: CitizenPortalViewModel = viewModel(
+                key = "citizen_open_portal",
+                factory = viewModelFactory {
+                    initializer {
+                        val app = checkNotNull(this[APPLICATION_KEY]) {
+                            "APPLICATION_KEY missing from CreationExtras"
+                        }
+                        val db = CivicDatabase.getInstance(app)
+                        CitizenPortalViewModel(
+                            dao = db.civicDao(),
+                            ingestionRepo = CivicIngestionRepository(db.civicDao()),
+                            aiRepo = CivicAiRepository(),
+                            initialLanguage = preAuthLanguage
+                        )
+                    }
+                }
+            )
+            CitizenPortalShell(
+                viewModel = citizenVm,
+                onOpenMayorLogin = { showMayorLogin = true }
+            )
+        }
     } else {
+        // Authenticated Mayor / Authorized Municipal Access — full authorization & Firestore Cloud sync
         val uid = user.uid
-        val displayName = user.displayName ?: user.email ?: "Operatore Comune"
+        val displayName = user.displayName ?: user.email ?: "Sindaco Comune di Canicattì"
         key(uid) {
             val vm: CivicViewModel = viewModel(
                 key = uid,
@@ -79,7 +109,8 @@ private fun XilonCivitasRoot() {
                             ingestionRepo = CivicIngestionRepository(db.civicDao()),
                             aiRepo = CivicAiRepository(),
                             currentUserId = uid,
-                            userDisplayName = displayName
+                            userDisplayName = displayName,
+                            localDao = db.civicDao()
                         )
                     }
                 }

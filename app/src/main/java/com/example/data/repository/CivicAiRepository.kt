@@ -1,6 +1,9 @@
 package com.example.data.repository
 
 import android.util.Log
+import android.graphics.Bitmap
+import com.example.domain.model.WaterEvidenceClass
+import com.example.domain.model.WaterRotationNoticeDoc
 import com.example.core.integrity.IntegrityGuard
 import com.example.core.integrity.MunicipalityConfig
 import com.example.data.local.ObservationEntity
@@ -30,13 +33,18 @@ data class GroundedContextSnapshot(
     val sourceStatuses: List<SourceStatusEntity>,
     val problems: List<UrbanProblemDoc>,
     val citizenReports: List<CitizenReportDoc>,
+    val waterRotations: List<WaterRotationNoticeDoc> = emptyList(),
     val interventions: List<InterventionDoc>,
     val institutionalImports: List<InstitutionalImportDoc>
 )
 
+data class PhotoVisualAnalysisResult(val suggestedCategory: String, val visualObservationIt: String, val waterEvidenceClass: WaterEvidenceClass, val limitationsIt: String, val inspectionRequired: Boolean = true)
+
 /** External AI gateway; private municipal records are never included. */
 class CivicAiRepository {
-    private val client = OkHttpClient.Builder().callTimeout(65, TimeUnit.SECONDS).build()
+    suspend fun analyzePhotoEvidence(bitmap: Bitmap, selectedCategoryLabel: String): PhotoVisualAnalysisResult =
+        throw IllegalStateException("Analisi visiva non configurata; nessuna foto inviata a servizi esterni.")
+    private val client = OkHttpClient.Builder().followRedirects(false).followSslRedirects(false).readTimeout(60, TimeUnit.SECONDS).callTimeout(65, TimeUnit.SECONDS).build()
     suspend fun streamGroundedAnswer(question: String, snapshot: GroundedContextSnapshot, onChunk: (String) -> Unit): String {
         val endpoint = BuildConfig.CIVITAS_AI_URL
         if (!endpoint.startsWith("https://")) return "Servizio AI non configurato."

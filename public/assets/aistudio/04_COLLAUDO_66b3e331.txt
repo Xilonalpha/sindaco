@@ -1,0 +1,22 @@
+Checklist 16/12/2026 — stato iniziale: NON ESEGUITO per tutti i
+punti. 1. Build e typecheck senza errori; salvare log. 2. Aprire URL
+HTTPS su due dispositivi; verificare login e separazione ruoli. 3.
+Fotografare una criticità realmente osservata in sicurezza, senza
+persone identificabili; registrare posizione e precisione con consenso.
+4. Inviare e verificare ID persistente; ricaricare pagina; verificare
+comparsa sul secondo dispositivo e misurare latenza effettiva. 5.
+Verificare che AI descriva solo evidenze visibili; operatore conferma o
+respinge. 6. Assegnare internamente a un tecnico autorizzato; non
+inviare richieste ufficiali senza consenso. 7. Verificare che un
+cittadino non possa modificare stato, leggere foto altrui o dati
+riservati. 8. Importare un documento 2026 reale e aprire la fonte dal
+dashboard; verificare hash e periodo. 9. Verificare che fonte
+indisponibile mostri errore, non dati inventati; provare perdita di
+connessione e retry senza duplicati. 10. Esportare rapporto italiano con
+fonti; verificare nessuna statistica fittizia. 11. Non segnare risolto
+senza evidenza reale di riparazione. Se non avvenuta, lasciare aperto.
+12. Verificare backup, ripristino, segreti server-side e costi/quote.
+Gate: presentare solo funzioni effettivamente verificate. Se manca
+autorizzazione, usare ambiente pilota privato; nessun dato sensibile
+pubblico. Registrare PASS/FAIL/NON ESEGUITO con data, prova e
+responsabile.

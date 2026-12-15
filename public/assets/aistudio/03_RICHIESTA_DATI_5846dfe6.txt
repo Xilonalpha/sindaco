@@ -1,0 +1,16 @@
+Oggetto: Richiesta incontro tecnico e disponibilità dati — progetto
+pilota XILON CIVITAS AI Spett.le Comune di Canicattì, propongo un
+incontro per valutare una piattaforma di supporto alla gestione delle
+criticità urbane, con particolare attenzione alle perdite idriche.
+Chiedo di individuare un referente tecnico e valutare, nei limiti delle
+autorizzazioni e delle licenze, la disponibilità dei seguenti dati:
+cartografia SITR e inventari stradali; turnazioni idriche e avvisi;
+registro guasti e interventi; dati aggregati di pressione e portata;
+inventari illuminazione e manutenzione; documenti e lavori pubblici
+2026; eventuali interfacce di interoperabilità. Per i dati del gestore
+si richiede il coinvolgimento di AICA. Eventuali telemetrie saranno in
+sola lettura e accessibili esclusivamente ai soggetti autorizzati. Si
+propone di definire finalità, ruoli privacy, sicurezza, conservazione,
+licenze, frequenza di aggiornamento e modalità di collaudo prima di
+qualsiasi integrazione. Non si richiedono credenziali personali o
+accessi indiscriminati. Cordiali saluti, XilonDev

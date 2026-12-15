@@ -1,0 +1,32 @@
+=== validation/lot12-test.py ===
+....
+----------------------------------------------------------------------
+Ran 4 tests in 0.030s
+
+OK
+=== validation/lot13-test.py ===
+..
+----------------------------------------------------------------------
+Ran 2 tests in 0.030s
+
+OK
+=== validation/lot14-test.py ===
+....
+----------------------------------------------------------------------
+Ran 4 tests in 0.001s
+
+OK
+=== validation/lot15-test.py ===
+..
+----------------------------------------------------------------------
+Ran 2 tests in 0.001s
+
+OK
+=== validation/lot16-test.py ===
+...
+----------------------------------------------------------------------
+Ran 3 tests in 0.001s
+
+OK
+=== validation/lot19-migration-test.py ===
+PASS: SQL migration preserves existing table and creates 22-column citizen registry

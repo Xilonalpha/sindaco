@@ -1,0 +1,16 @@
+Protocollo operativo perdite idriche Acquisizione: osservazione reale,
+data, foto, GPS con precisione, indirizzo verificabile. Stato iniziale
+SEGNALATO. Non entrare in carreggiata per fotografare, non toccare
+impianti. Verifica: distinguere acqua visibile, possibile perdita,
+origine confermata da tecnico. Controllare duplicati spazio-temporali
+senza cancellare evidenze. Correlare con turnazione documentata,
+indicando incertezza. Presa in carico: operatore verifica competenza,
+urgenza documentata e rischio per la sicurezza; assegna o inoltra
+tramite canale autorizzato. Registrare ricevuta solo se effettiva.
+Stati: SEGNALATO → IN VERIFICA → CONFERMATO → ASSEGNATO → IN CORSO →
+RISOLTO; alternative RESPINTO, STATO NON VERIFICATO. Ogni transizione ha
+autore, timestamp e motivazione. Chiusura con evidenza tecnica;
+ricomparsa riapre il caso. Misure: volume perso solo da misure reali
+integrate nel tempo con unità e incertezza. Pressione e portata
+richiedono telemetria autorizzata. Non dedurre perdita totale da
+immagini o calendario.

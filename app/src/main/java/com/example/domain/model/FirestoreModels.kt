@@ -12,7 +12,7 @@ data class UserProfileDoc(
     @DocumentId val id: String = "",
     val userId: String = "",
     val displayName: String = "",
-    val workspaceRole: String = WorkspaceRole.SINDACO.name,
+    val workspaceRole: String = WorkspaceRole.OPERATORE.name,
     val languageCode: String = "it",
     val municipalityCode: String = "084011",
     val createdAt: Timestamp? = null,
@@ -37,7 +37,7 @@ data class UrbanProblemDoc(
     val priorityClass: String = PriorityClass.VERIFICA_TECNICA_NECESSARIA.name,
     val responsibleAuthority: String = "",
     val evidenceType: String = EvidenceType.CAUSA_RIPORTATA.name,
-    val observationDate: String = "2026-01-01",
+    val observationDate: String = "",
     val sourceUrl: String? = null,
     val documentHash: String? = null,
     val affectedPopulation: Long? = null,
@@ -90,25 +90,43 @@ data class UrbanProblemDoc(
     }
 }
 
+/**
+ * P0 Vertical Flow Citizen/Field Report Document (01_PROMPT_INTEGRARE.txt & 05_PROTOCOLLO_ACQUA.txt).
+ * Stores real GPS accuracy (meters), Europe/Rome observation timestamp + server UTC timestamps,
+ * EXIF-stripped photo MIME/size/SHA-256, AI visual-only evidence notes, internal assignment,
+ * mandatory transition motivation, and documented repair evidence required before RISOLTO.
+ */
 @Keep
 @IgnoreExtraProperties
 data class CitizenReportDoc(
     @DocumentId val id: String = "",
     val userId: String = "",
     val municipalityCode: String = "084011",
-    val category: String = CitizenCategory.BUCHE.key,
+    val category: String = CitizenCategory.PERDITE_ACQUA.key,
     val description: String = "",
     val address: String = "",
     val locationPrecision: String = LocationPrecision.SCONOSCIUTA.name,
     val latitude: Double? = null,
     val longitude: Double? = null,
+    val gpsAccuracyMeters: Double? = null,
     val moderationStatus: String = VerificationStatus.SEGNALATO.name,
+    val waterEvidenceClass: String? = null,
     val privacyAnonymized: Boolean = false,
     val gpsConsentGranted: Boolean = false,
+    val exifStripped: Boolean = false,
     val photoUri: String? = null,
     val photoMetadataHash: String? = null,
+    val mimeType: String? = null,
+    val fileSizeBytes: Long? = null,
+    val aiVisualObservation: String? = null,
+    val aiLimitations: String? = null,
+    val assignedTo: String? = null,
+    val assignedAuthority: String? = null,
+    val transitionReason: String? = null,
+    val repairEvidenceNote: String? = null,
     val contentHash: String = "",
-    val observationDate: String = "2026-01-01",
+    val observationDate: String = "",
+    val observationTimestampRome: String = "",
     val createdAt: Timestamp? = null,
     val updatedAt: Timestamp? = null
 ) {
@@ -117,7 +135,10 @@ data class CitizenReportDoc(
             ?: VerificationStatus.SEGNALATO
 
     fun safeCategory(): CitizenCategory =
-        CitizenCategory.entries.firstOrNull { it.key == category } ?: CitizenCategory.BUCHE
+        CitizenCategory.entries.firstOrNull { it.key == category } ?: CitizenCategory.PERDITE_ACQUA
+
+    fun safeWaterEvidenceClass(): WaterEvidenceClass? =
+        WaterEvidenceClass.entries.firstOrNull { it.name == waterEvidenceClass }
 
     fun toCreateMap(ownerUid: String): Map<String, Any> = buildMap {
         put("userId", ownerUid)
@@ -128,13 +149,71 @@ data class CitizenReportDoc(
         put("locationPrecision", locationPrecision)
         if (latitude != null) put("latitude", latitude)
         if (longitude != null) put("longitude", longitude)
+        if (gpsAccuracyMeters != null) put("gpsAccuracyMeters", gpsAccuracyMeters)
         put("moderationStatus", VerificationStatus.SEGNALATO.name)
+        if (!waterEvidenceClass.isNullOrBlank()) put("waterEvidenceClass", waterEvidenceClass)
         put("privacyAnonymized", privacyAnonymized)
         put("gpsConsentGranted", gpsConsentGranted)
+        put("exifStripped", exifStripped)
         if (!photoUri.isNullOrBlank()) put("photoUri", photoUri)
         if (!photoMetadataHash.isNullOrBlank()) put("photoMetadataHash", photoMetadataHash)
+        if (!mimeType.isNullOrBlank()) put("mimeType", mimeType)
+        if (fileSizeBytes != null) put("fileSizeBytes", fileSizeBytes)
+        if (!aiVisualObservation.isNullOrBlank()) put("aiVisualObservation", aiVisualObservation)
+        if (!aiLimitations.isNullOrBlank()) put("aiLimitations", aiLimitations)
         put("contentHash", contentHash)
         put("observationDate", observationDate)
+        put("observationTimestampRome", observationTimestampRome)
+        put("createdAt", FieldValue.serverTimestamp())
+        put("updatedAt", FieldValue.serverTimestamp())
+    }
+}
+
+/**
+ * P0 Water Distribution Rotation Notice (01_PROMPT_INTEGRARE.txt & 06_FONTI.txt).
+ * Explicitly separates Official AICA/Comune documents from secondary civic calendars.
+ * Scheduled rotation NEVER proves actual water flow.
+ */
+@Keep
+@IgnoreExtraProperties
+data class WaterRotationNoticeDoc(
+    @DocumentId val id: String = "",
+    val userId: String = "",
+    val municipalityCode: String = "084011",
+    val zoneOrStreet: String = "",
+    val sourceClass: String = WaterSourceClass.UFFICIALE_AICA.name,
+    val scheduleStatus: String = WaterScheduleStatus.PROGRAMMATO.name,
+    val scheduledWindowText: String = "",
+    val sourceUrl: String = "",
+    val sourcePage: String? = null,
+    val documentHash: String = "",
+    val referenceDate: String = "",
+    val importDate: String = "",
+    val notes: String? = null,
+    val createdAt: Timestamp? = null,
+    val updatedAt: Timestamp? = null
+) {
+    fun safeSourceClass(): WaterSourceClass =
+        WaterSourceClass.entries.firstOrNull { it.name == sourceClass }
+            ?: WaterSourceClass.SECONDARIA_CIVICA
+
+    fun safeScheduleStatus(): WaterScheduleStatus =
+        WaterScheduleStatus.entries.firstOrNull { it.name == scheduleStatus }
+            ?: WaterScheduleStatus.SCONOSCIUTO
+
+    fun toCreateMap(ownerUid: String): Map<String, Any> = buildMap {
+        put("userId", ownerUid)
+        put("municipalityCode", municipalityCode)
+        put("zoneOrStreet", zoneOrStreet)
+        put("sourceClass", sourceClass)
+        put("scheduleStatus", scheduleStatus)
+        put("scheduledWindowText", scheduledWindowText)
+        put("sourceUrl", sourceUrl)
+        if (!sourcePage.isNullOrBlank()) put("sourcePage", sourcePage)
+        put("documentHash", documentHash)
+        put("referenceDate", referenceDate)
+        put("importDate", importDate)
+        if (!notes.isNullOrBlank()) put("notes", notes)
         put("createdAt", FieldValue.serverTimestamp())
         put("updatedAt", FieldValue.serverTimestamp())
     }
@@ -156,7 +235,7 @@ data class InterventionDoc(
     val allocatedAmountEur: Double? = null,
     val paidAmountEur: Double? = null,
     val notes: String? = null,
-    val observationDate: String = "2026-01-01",
+    val observationDate: String = "",
     val createdAt: Timestamp? = null,
     val updatedAt: Timestamp? = null
 ) {

@@ -1,0 +1,409 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Pillar 0: Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- HARDENED PRIMITIVE HELPERS ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isValidDate2026(d) {
+      return d is string && d.size() >= 10 && d.size() <= 40 && d.matches('^2026-[0-9]{2}-[0-9]{2}.*$');
+    }
+
+    function isValidOptionalString(data, field, maxLen) {
+      return !(field in data) || data[field] == null || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    function isValidOptionalNumber(data, field, minVal, maxVal) {
+      return !(field in data) || data[field] == null || (data[field] is number && data[field] >= minVal && data[field] <= maxVal);
+    }
+
+    function isValidOptionalInt(data, field, minVal, maxVal) {
+      return !(field in data) || data[field] == null || (data[field] is int && data[field] >= minVal && data[field] <= maxVal);
+    }
+
+    function isValidOptionalMime(data) {
+      return !('mimeType' in data) || data.mimeType == null || (
+        data.mimeType is string && data.mimeType in ['image/jpeg', 'image/png', 'image/webp']
+      );
+    }
+
+    // --- ENTITY VALIDATION BLUEPRINTS (ANTI-UPDATE-GAP) ---
+
+    function isValidUserProfile(data, userId) {
+      return data.userId == userId &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100 &&
+        data.workspaceRole is string && data.workspaceRole in [
+          'SINDACO', 'ASSESSORE', 'DIRIGENTE', 'TECNICO_COMUNALE',
+          'PROTEZIONE_CIVILE', 'OPERATORE', 'AUDITOR', 'CITTADINO', 'AMMINISTRATORE'
+        ] &&
+        data.languageCode is string && data.languageCode in ['it', 'ro', 'en'] &&
+        data.municipalityCode is string && data.municipalityCode.size() >= 4 && data.municipalityCode.size() <= 12 &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidUrbanProblem(data, userId) {
+      return data.userId == userId &&
+        data.municipalityCode is string && data.municipalityCode.size() >= 4 && data.municipalityCode.size() <= 12 &&
+        data.moduleId is int && data.moduleId >= 1 && data.moduleId <= 40 &&
+        data.category is string && data.category.size() >= 1 && data.category.size() <= 80 &&
+        data.title is string && data.title.size() >= 3 && data.title.size() <= 180 &&
+        data.description is string && data.description.size() >= 5 && data.description.size() <= 3000 &&
+        data.address is string && data.address.size() >= 1 && data.address.size() <= 240 &&
+        data.locationPrecision is string && data.locationPrecision in [
+          'PUNTO', 'SEGMENTO', 'STRADA', 'QUARTIERE', 'SCONOSCIUTA'
+        ] &&
+        isValidOptionalNumber(data, 'latitude', -90.0, 90.0) &&
+        isValidOptionalNumber(data, 'longitude', -180.0, 180.0) &&
+        data.verificationStatus is string && data.verificationStatus in [
+          'SEGNALATO', 'IN_VERIFICA', 'CONFERMATO', 'ASSEGNATO', 'IN_CORSO',
+          'INTERVENTO_PROGRAMMATO', 'INTERVENTO_IN_CORSO', 'RISOLTO',
+          'STATO_ATTUALE_NON_VERIFICATO', 'RESPINTO', 'SEGNALAZIONE_SMENTITA'
+        ] &&
+        data.priorityClass is string && data.priorityClass in [
+          'EMERGENZA_UFFICIALE', 'PRIORITA_ALTA_DOCUMENTATA', 'PRIORITA_ORDINARIA',
+          'VERIFICA_TECNICA_NECESSARIA', 'DATI_INSUFFICIENTI'
+        ] &&
+        data.responsibleAuthority is string && data.responsibleAuthority.size() >= 2 && data.responsibleAuthority.size() <= 160 &&
+        data.evidenceType is string && data.evidenceType in [
+          'CAUSA_DIMOSTRATA', 'CAUSA_RIPORTATA', 'ASSOCIAZIONE', 'IPOTESI'
+        ] &&
+        isValidDate2026(data.observationDate) &&
+        isValidOptionalString(data, 'sourceUrl', 500) &&
+        isValidOptionalString(data, 'documentHash', 128) &&
+        isValidOptionalInt(data, 'affectedPopulation', 0, 500000) &&
+        isValidOptionalNumber(data, 'documentedCostEur', 0.0, 500000000.0) &&
+        isValidOptionalString(data, 'deadlineDate', 32) &&
+        isValidOptionalString(data, 'recommendation', 1200) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidCitizenReport(data, userId) {
+      return data.userId == userId &&
+        data.municipalityCode is string && data.municipalityCode.size() >= 4 && data.municipalityCode.size() <= 12 &&
+        data.category is string && data.category in [
+          'buche', 'perdite_acqua', 'rifiuti', 'illuminazione', 'marciapiedi',
+          'barriere_architettoniche', 'fognature', 'edifici_pericolanti', 'ambiente'
+        ] &&
+        data.description is string && data.description.size() >= 5 && data.description.size() <= 2000 &&
+        data.address is string && data.address.size() >= 1 && data.address.size() <= 240 &&
+        data.locationPrecision is string && data.locationPrecision in [
+          'PUNTO', 'SEGMENTO', 'STRADA', 'QUARTIERE', 'SCONOSCIUTA'
+        ] &&
+        isValidOptionalNumber(data, 'latitude', -90.0, 90.0) &&
+        isValidOptionalNumber(data, 'longitude', -180.0, 180.0) &&
+        isValidOptionalNumber(data, 'gpsAccuracyMeters', 0.0, 5000.0) &&
+        data.moderationStatus is string && data.moderationStatus in [
+          'SEGNALATO', 'IN_VERIFICA', 'CONFERMATO', 'ASSEGNATO', 'IN_CORSO',
+          'RISOLTO', 'RESPINTO', 'STATO_ATTUALE_NON_VERIFICATO', 'SEGNALAZIONE_SMENTITA'
+        ] &&
+        (!('waterEvidenceClass' in data) || data.waterEvidenceClass == null ||
+          data.waterEvidenceClass in ['ACQUA_VISIBILE', 'POSSIBILE_PERDITA', 'ORIGINE_CONFERMATA_TECNICO']) &&
+        data.privacyAnonymized is bool &&
+        data.gpsConsentGranted is bool &&
+        data.exifStripped is bool &&
+        isValidOptionalString(data, 'photoUri', 600) &&
+        isValidOptionalString(data, 'photoMetadataHash', 128) &&
+        isValidOptionalMime(data) &&
+        isValidOptionalInt(data, 'fileSizeBytes', 1, 5242880) &&
+        isValidOptionalString(data, 'aiVisualObservation', 1200) &&
+        isValidOptionalString(data, 'aiLimitations', 800) &&
+        isValidOptionalString(data, 'assignedTo', 120) &&
+        isValidOptionalString(data, 'assignedAuthority', 160) &&
+        isValidOptionalString(data, 'transitionReason', 500) &&
+        isValidOptionalString(data, 'repairEvidenceNote', 1000) &&
+        data.contentHash is string && data.contentHash.size() == 64 &&
+        isValidDate2026(data.observationDate) &&
+        isValidDate2026(data.observationTimestampRome) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidWaterRotation(data, userId) {
+      return data.userId == userId &&
+        data.municipalityCode is string && data.municipalityCode.size() >= 4 && data.municipalityCode.size() <= 12 &&
+        data.zoneOrStreet is string && data.zoneOrStreet.size() >= 2 && data.zoneOrStreet.size() <= 200 &&
+        data.sourceClass is string && data.sourceClass in [
+          'UFFICIALE_AICA', 'UFFICIALE_COMUNE', 'SECONDARIA_CIVICA'
+        ] &&
+        data.scheduleStatus is string && data.scheduleStatus in [
+          'PROGRAMMATO', 'CONFERMATO', 'POSTICIPATO', 'SCONOSCIUTO'
+        ] &&
+        data.scheduledWindowText is string && data.scheduledWindowText.size() >= 3 && data.scheduledWindowText.size() <= 300 &&
+        data.sourceUrl is string && data.sourceUrl.size() >= 8 && data.sourceUrl.size() <= 500 &&
+        isValidOptionalString(data, 'sourcePage', 60) &&
+        data.documentHash is string && data.documentHash.size() == 64 &&
+        isValidDate2026(data.referenceDate) &&
+        isValidDate2026(data.importDate) &&
+        isValidOptionalString(data, 'notes', 1000) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidIntervention(data, userId) {
+      return data.userId == userId &&
+        data.municipalityCode is string && data.municipalityCode.size() >= 4 && data.municipalityCode.size() <= 12 &&
+        isValidId(data.problemId) &&
+        data.title is string && data.title.size() >= 3 && data.title.size() <= 180 &&
+        data.responsibleAuthority is string && data.responsibleAuthority.size() >= 2 && data.responsibleAuthority.size() <= 160 &&
+        data.status is string && data.status in ['PROGRAMMATO', 'IN_CORSO', 'SOSPESO', 'COMPLETATO'] &&
+        isValidOptionalString(data, 'cupCode', 32) &&
+        isValidOptionalString(data, 'cigCode', 32) &&
+        isValidOptionalString(data, 'deadlineDate', 32) &&
+        isValidOptionalNumber(data, 'allocatedAmountEur', 0.0, 500000000.0) &&
+        isValidOptionalNumber(data, 'paidAmountEur', 0.0, 500000000.0) &&
+        isValidOptionalString(data, 'notes', 2000) &&
+        isValidDate2026(data.observationDate) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidInstitutionalImport(data, userId) {
+      return data.userId == userId &&
+        data.municipalityCode is string && data.municipalityCode.size() >= 4 && data.municipalityCode.size() <= 12 &&
+        data.moduleId is int && data.moduleId >= 1 && data.moduleId <= 40 &&
+        data.title is string && data.title.size() >= 3 && data.title.size() <= 180 &&
+        data.sourceAuthority is string && data.sourceAuthority.size() >= 2 && data.sourceAuthority.size() <= 160 &&
+        data.format is string && data.format in ['CSV', 'JSON', 'GEOJSON'] &&
+        data.recordCount is int && data.recordCount >= 0 && data.recordCount <= 100000 &&
+        data.contentHash is string && data.contentHash.size() == 64 &&
+        data.referenceYear is int && data.referenceYear == 2026 &&
+        data.summaryText is string && data.summaryText.size() >= 1 && data.summaryText.size() <= 4000 &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidAuditLog(data, userId) {
+      return data.userId == userId &&
+        data.municipalityCode is string && data.municipalityCode.size() >= 4 && data.municipalityCode.size() <= 12 &&
+        data.action is string && data.action.size() >= 2 && data.action.size() <= 80 &&
+        data.entityType is string && data.entityType.size() >= 2 && data.entityType.size() <= 80 &&
+        data.entityId is string && data.entityId.size() >= 1 && data.entityId.size() <= 128 &&
+        data.details is string && data.details.size() >= 1 && data.details.size() <= 1000 &&
+        isValidTimestamp(data.createdAt);
+    }
+
+    // --- OWNER-ISOLATED COLLECTIONS ---
+
+    match /users/{userId}/profile/{docId} {
+      allow get: if isOwner(userId) && docId == 'info';
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) &&
+        docId == 'info' &&
+        incoming().keys().hasAll(['userId', 'displayName', 'workspaceRole', 'languageCode', 'municipalityCode', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['userId', 'displayName', 'workspaceRole', 'languageCode', 'municipalityCode', 'createdAt', 'updatedAt']) &&
+        isValidUserProfile(incoming(), userId);
+      allow update: if isOwner(userId) &&
+        docId == 'info' &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'workspaceRole', 'languageCode', 'municipalityCode', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    match /users/{userId}/problems/{problemId} {
+      allow get: if isOwner(userId) && isValidId(problemId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) &&
+        isValidId(problemId) &&
+        incoming().keys().hasAll([
+          'userId', 'municipalityCode', 'moduleId', 'category', 'title', 'description',
+          'address', 'locationPrecision', 'verificationStatus', 'priorityClass',
+          'responsibleAuthority', 'evidenceType', 'observationDate', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'userId', 'municipalityCode', 'moduleId', 'category', 'title', 'description',
+          'address', 'locationPrecision', 'latitude', 'longitude', 'verificationStatus',
+          'priorityClass', 'responsibleAuthority', 'evidenceType', 'observationDate',
+          'sourceUrl', 'documentHash', 'affectedPopulation', 'documentedCostEur',
+          'deadlineDate', 'recommendation', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidUrbanProblem(incoming(), userId);
+      allow update: if isOwner(userId) &&
+        isValidId(problemId) &&
+        isValidUrbanProblem(incoming(), userId) &&
+        !(existing().verificationStatus in ['RISOLTO', 'RESPINTO', 'SEGNALAZIONE_SMENTITA']) &&
+        incoming().userId == existing().userId &&
+        incoming().municipalityCode == existing().municipalityCode &&
+        incoming().createdAt == existing().createdAt &&
+        (
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'verificationStatus', 'priorityClass', 'recommendation', 'deadlineDate', 'updatedAt'
+          ]) ||
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'title', 'description', 'address', 'locationPrecision', 'latitude', 'longitude',
+            'responsibleAuthority', 'evidenceType', 'sourceUrl', 'documentHash',
+            'affectedPopulation', 'documentedCostEur', 'updatedAt'
+          ])
+        );
+      allow delete: if isOwner(userId) && isValidId(problemId);
+    }
+
+    match /users/{userId}/citizen_reports/{reportId} {
+      allow get: if isOwner(userId) && isValidId(reportId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) &&
+        isValidId(reportId) &&
+        incoming().moderationStatus == 'SEGNALATO' &&
+        incoming().keys().hasAll([
+          'userId', 'municipalityCode', 'category', 'description', 'address',
+          'locationPrecision', 'moderationStatus', 'privacyAnonymized',
+          'gpsConsentGranted', 'exifStripped', 'contentHash', 'observationDate',
+          'observationTimestampRome', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'userId', 'municipalityCode', 'category', 'description', 'address',
+          'locationPrecision', 'latitude', 'longitude', 'gpsAccuracyMeters',
+          'moderationStatus', 'waterEvidenceClass', 'privacyAnonymized',
+          'gpsConsentGranted', 'exifStripped', 'photoUri', 'photoMetadataHash',
+          'mimeType', 'fileSizeBytes', 'aiVisualObservation', 'aiLimitations',
+          'contentHash', 'observationDate', 'observationTimestampRome',
+          'createdAt', 'updatedAt'
+        ]) &&
+        isValidCitizenReport(incoming(), userId);
+      allow update: if isOwner(userId) &&
+        isValidId(reportId) &&
+        isValidCitizenReport(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().municipalityCode == existing().municipalityCode &&
+        incoming().contentHash == existing().contentHash &&
+        incoming().createdAt == existing().createdAt &&
+        // Never allow closing as RISOLTO without real documented repair evidence (>= 10 chars)
+        (incoming().moderationStatus != 'RISOLTO' ||
+          ('repairEvidenceNote' in incoming() && incoming().repairEvidenceNote is string && incoming().repairEvidenceNote.size() >= 10)) &&
+        // Allow reopening RISOLTO -> IN_VERIFICA only on documented recurrence (05_PROTOCOLLO_ACQUA.txt)
+        (
+          !(existing().moderationStatus in ['RISOLTO', 'RESPINTO', 'SEGNALAZIONE_SMENTITA']) ||
+          (existing().moderationStatus == 'RISOLTO' && incoming().moderationStatus == 'IN_VERIFICA' &&
+            'transitionReason' in incoming() && incoming().transitionReason is string && incoming().transitionReason.size() >= 10)
+        ) &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'moderationStatus', 'waterEvidenceClass', 'assignedTo', 'assignedAuthority',
+          'transitionReason', 'repairEvidenceNote', 'updatedAt'
+        ]);
+      allow delete: if isOwner(userId) && isValidId(reportId);
+    }
+
+    match /users/{userId}/water_rotations/{rotationId} {
+      allow get: if isOwner(userId) && isValidId(rotationId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) &&
+        isValidId(rotationId) &&
+        incoming().keys().hasAll([
+          'userId', 'municipalityCode', 'zoneOrStreet', 'sourceClass', 'scheduleStatus',
+          'scheduledWindowText', 'sourceUrl', 'documentHash', 'referenceDate', 'importDate',
+          'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'userId', 'municipalityCode', 'zoneOrStreet', 'sourceClass', 'scheduleStatus',
+          'scheduledWindowText', 'sourceUrl', 'sourcePage', 'documentHash', 'referenceDate',
+          'importDate', 'notes', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidWaterRotation(incoming(), userId);
+      allow update: if isOwner(userId) &&
+        isValidId(rotationId) &&
+        isValidWaterRotation(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().documentHash == existing().documentHash &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['scheduleStatus', 'notes', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(rotationId);
+    }
+
+    match /users/{userId}/interventions/{interventionId} {
+      allow get: if isOwner(userId) && isValidId(interventionId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) &&
+        isValidId(interventionId) &&
+        incoming().keys().hasAll([
+          'userId', 'municipalityCode', 'problemId', 'title',
+          'responsibleAuthority', 'status', 'observationDate', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'userId', 'municipalityCode', 'problemId', 'title',
+          'responsibleAuthority', 'status', 'cupCode', 'cigCode', 'deadlineDate',
+          'allocatedAmountEur', 'paidAmountEur', 'notes', 'observationDate',
+          'createdAt', 'updatedAt'
+        ]) &&
+        isValidIntervention(incoming(), userId) &&
+        exists(/databases/$(database)/documents/users/$(userId)/problems/$(incoming().problemId));
+      allow update: if isOwner(userId) &&
+        isValidId(interventionId) &&
+        isValidIntervention(incoming(), userId) &&
+        existing().status != 'COMPLETATO' &&
+        incoming().userId == existing().userId &&
+        incoming().problemId == existing().problemId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'status', 'cupCode', 'cigCode', 'deadlineDate', 'allocatedAmountEur',
+          'paidAmountEur', 'notes', 'updatedAt'
+        ]);
+      allow delete: if isOwner(userId) && isValidId(interventionId);
+    }
+
+    match /users/{userId}/institutional_imports/{importId} {
+      allow get: if isOwner(userId) && isValidId(importId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) &&
+        isValidId(importId) &&
+        incoming().keys().hasAll([
+          'userId', 'municipalityCode', 'moduleId', 'title', 'sourceAuthority',
+          'format', 'recordCount', 'contentHash', 'referenceYear', 'summaryText',
+          'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'userId', 'municipalityCode', 'moduleId', 'title', 'sourceAuthority',
+          'format', 'recordCount', 'contentHash', 'referenceYear', 'summaryText',
+          'createdAt', 'updatedAt'
+        ]) &&
+        isValidInstitutionalImport(incoming(), userId);
+      allow update: if false;
+      allow delete: if isOwner(userId) && isValidId(importId);
+    }
+
+    match /users/{userId}/audit_logs/{logId} {
+      allow get: if isOwner(userId) && isValidId(logId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) &&
+        isValidId(logId) &&
+        incoming().keys().hasAll([
+          'userId', 'municipalityCode', 'action', 'entityType', 'entityId', 'details', 'createdAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'userId', 'municipalityCode', 'action', 'entityType', 'entityId', 'details', 'createdAt'
+        ]) &&
+        isValidAuditLog(incoming(), userId);
+      allow update, delete: if false;
+    }
+  }
+}

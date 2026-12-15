@@ -1,11 +1,13 @@
 package com.example.ui
 
+import android.graphics.Bitmap
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.core.i18n.AppLanguage
 import com.example.core.integrity.IntegrityGuard
 import com.example.core.integrity.MunicipalityRegistry
+import com.example.data.local.CivicDao
 import com.example.data.local.GisFeatureEntity
 import com.example.data.local.IngestionJobEntity
 import com.example.data.local.ObservationEntity
@@ -15,18 +17,24 @@ import com.example.data.repository.CivicAiRepository
 import com.example.data.repository.CivicCloudRepository
 import com.example.data.repository.CivicIngestionRepository
 import com.example.data.repository.GroundedContextSnapshot
+import com.example.data.repository.PhotoVisualAnalysisResult
 import com.example.data.repository.ReportExporter
 import com.example.data.repository.SyncSummary
 import com.example.domain.model.CitizenReportDoc
+import com.example.domain.model.CollaudoItem
+import com.example.domain.model.CollaudoOutcome
 import com.example.domain.model.DataQualityIssue
 import com.example.domain.model.InstitutionalImportDoc
 import com.example.domain.model.InterventionDoc
 import com.example.domain.model.ModuleCatalog
 import com.example.domain.model.ModuleOperationalStatus
 import com.example.domain.model.PriorityClass
+import com.example.domain.model.SensorConnectorRegistry
 import com.example.domain.model.UrbanProblemDoc
 import com.example.domain.model.UserProfileDoc
 import com.example.domain.model.VerificationStatus
+import com.example.domain.model.WaterEvidenceClass
+import com.example.domain.model.WaterRotationNoticeDoc
 import com.example.domain.model.WorkspaceRole
 import com.google.firebase.firestore.FirebaseFirestoreException
 import kotlinx.coroutines.CancellationException
@@ -49,6 +57,13 @@ sealed interface CloudUiState<out T> {
     data class Error(val message: String) : CloudUiState<Nothing>
 }
 
+sealed interface PhotoTriageUiState {
+    data object Idle : PhotoTriageUiState
+    data object Analyzing : PhotoTriageUiState
+    data class Done(val result: PhotoVisualAnalysisResult) : PhotoTriageUiState
+    data class Error(val message: String) : PhotoTriageUiState
+}
+
 data class AiChatMessage(
     val id: String,
     val fromUser: Boolean,
@@ -68,7 +83,8 @@ class CivicViewModel(
     private val ingestionRepo: CivicIngestionRepository,
     private val aiRepo: CivicAiRepository,
     val currentUserId: String,
-    private val userDisplayName: String
+    private val userDisplayName: String,
+    private val localDao: CivicDao? = null
 ) : ViewModel() {
 
     val municipalityConfig = MunicipalityRegistry.CANICATTI_084011
@@ -76,7 +92,7 @@ class CivicViewModel(
     private val _language = MutableStateFlow(AppLanguage.IT)
     val language: StateFlow<AppLanguage> = _language.asStateFlow()
 
-    private val _workspaceRole = MutableStateFlow(WorkspaceRole.CITTADINO)
+    private val _workspaceRole = MutableStateFlow(WorkspaceRole.SINDACO)
     val workspaceRole: StateFlow<WorkspaceRole> = _workspaceRole.asStateFlow()
 
     private val _isSyncing = MutableStateFlow(false)
@@ -93,6 +109,13 @@ class CivicViewModel(
 
     private val _aiBusy = MutableStateFlow(false)
     val aiBusy: StateFlow<Boolean> = _aiBusy.asStateFlow()
+
+    private val _photoTriageState = MutableStateFlow<PhotoTriageUiState>(PhotoTriageUiState.Idle)
+    val photoTriageState: StateFlow<PhotoTriageUiState> = _photoTriageState.asStateFlow()
+
+    // 12-point Collaudo 16/12/2026 checklist — ALWAYS starts NON_ESEGUITO (never pre-passed)
+    private val _collaudoChecklist = MutableStateFlow<List<CollaudoItem>>(SensorConnectorRegistry.initialCollaudoChecklist)
+    val collaudoChecklist: StateFlow<List<CollaudoItem>> = _collaudoChecklist.asStateFlow()
 
     // Local Room real 2026 observations & GIS streams
     val observations: StateFlow<List<ObservationEntity>> = ingestionRepo.observations
@@ -132,6 +155,9 @@ class CivicViewModel(
 
     val citizenReportsState: StateFlow<CloudUiState<List<CitizenReportDoc>>> =
         cloudRepo.observeCitizenReports(currentUserId).asCloudState("segnalazioni")
+
+    val waterRotationsState: StateFlow<CloudUiState<List<WaterRotationNoticeDoc>>> =
+        cloudRepo.observeWaterRotations(currentUserId).asCloudState("turni idrici")
 
     val interventionsState: StateFlow<CloudUiState<List<InterventionDoc>>> =
         cloudRepo.observeInterventions(currentUserId).asCloudState("interventi")
@@ -176,9 +202,28 @@ class CivicViewModel(
                 workspaceRole = _workspaceRole.value.name,
                 languageCode = _language.value.code
             )
+
+            // Local reports remain local pending explicit authorized transfer.
+
         }
-        // Trigger initial real 2026 open-data verification once per session
         syncReal2026Sources()
+    }
+
+    private suspend fun syncUnsyncedLocalCitizenReports() {
+        val dao = localDao ?: return
+        val pending = runCatching { dao.getUnsyncedLocalCitizenReports() }.getOrDefault(emptyList())
+        if (pending.isEmpty()) return
+        var syncedCount = 0
+        pending.forEach { local ->
+            val res = cloudRepo.createCitizenReport(currentUserId, local.toCitizenReportDoc())
+            if (res.isSuccess) {
+                dao.markLocalCitizenReportSynced(local.localId)
+                syncedCount++
+            }
+        }
+        if (syncedCount > 0) {
+            _feedbackBanner.value = "Acquisite $syncedCount segnalazioni inviate dal Portale Cittadini nel Cloud del Sindaco."
+        }
     }
 
     fun setLanguage(lang: AppLanguage) {
@@ -195,8 +240,42 @@ class CivicViewModel(
         }
     }
 
+    fun cycleCollaudoOutcome(number: Int) {
+        _collaudoChecklist.value = _collaudoChecklist.value.map { item ->
+            if (item.number == number) {
+                val next = when (item.outcome) {
+                    CollaudoOutcome.NON_ESEGUITO -> CollaudoOutcome.PASS
+                    CollaudoOutcome.PASS -> CollaudoOutcome.FAIL
+                    CollaudoOutcome.FAIL -> CollaudoOutcome.NON_ESEGUITO
+                }
+                item.copy(outcome = next)
+            } else item
+        }
+    }
+
     fun clearFeedback() {
         _feedbackBanner.value = null
+    }
+
+    fun resetPhotoTriage() {
+        _photoTriageState.value = PhotoTriageUiState.Idle
+    }
+
+    fun analyzePhotoEvidence(bitmap: Bitmap, categoryLabel: String) {
+        viewModelScope.launch {
+            _photoTriageState.value = PhotoTriageUiState.Analyzing
+            try {
+                val res = aiRepo.analyzePhotoEvidence(bitmap, categoryLabel)
+                _photoTriageState.value = PhotoTriageUiState.Done(res)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: TimeoutCancellationException) {
+                _photoTriageState.value = PhotoTriageUiState.Error("Timeout analisi visiva AI. Puoi comunque inviare la segnalazione manualmente.")
+            } catch (e: Exception) {
+                Log.e(TAG, "Photo AI analysis failed", e)
+                _photoTriageState.value = PhotoTriageUiState.Error("Analisi visiva AI non disponibile: ${e.localizedMessage ?: "verifica connessione/App Check"}")
+            }
+        }
     }
 
     fun syncReal2026Sources() {
@@ -221,10 +300,14 @@ class CivicViewModel(
     }
 
     fun createProblem(draft: UrbanProblemDoc) {
+        if (!_workspaceRole.value.canModerate) {
+            _feedbackBanner.value = "Ruolo ${_workspaceRole.value.labelIt}: sola segnalazione/lettura. Passa a Operatore/Tecnico per registrare nel Registro Criticità."
+            return
+        }
         viewModelScope.launch {
             val res = cloudRepo.createProblem(currentUserId, draft)
             _feedbackBanner.value = res.fold(
-                onSuccess = { "Criticità 2026 registrata nel Registro delle Criticità (ID: ${it.take(8)})." },
+                onSuccess = { "Criticità 2026 registrata (ID: ${it.take(8)})." },
                 onFailure = { "Errore registrazione criticità: ${it.localizedMessage ?: "verifica i campi"}" }
             )
         }
@@ -236,11 +319,15 @@ class CivicViewModel(
         priority: PriorityClass,
         recommendation: String?
     ) {
+        if (!_workspaceRole.value.canModerate) {
+            _feedbackBanner.value = "Operazione negata per ruolo ${_workspaceRole.value.labelIt}."
+            return
+        }
         viewModelScope.launch {
             val res = cloudRepo.updateProblemStatus(currentUserId, problemId, status, priority, recommendation)
             _feedbackBanner.value = res.fold(
                 onSuccess = { "Stato criticità aggiornato a ${status.labelIt}." },
-                onFailure = { "Aggiornamento bloccato: ${it.localizedMessage ?: "stato terminale o errore"}" }
+                onFailure = { "Aggiornamento bloccato: ${it.localizedMessage ?: "stato chiuso o errore"}" }
             )
         }
     }
@@ -249,27 +336,71 @@ class CivicViewModel(
         viewModelScope.launch {
             val res = cloudRepo.createCitizenReport(currentUserId, draft)
             _feedbackBanner.value = res.fold(
-                onSuccess = { "Segnalazione inviata in stato SEGNALATO (in attesa di verifica municipale)." },
+                onSuccess = { "Segnalazione persistita in Cloud (ID: ${it.take(8)}) in stato SEGNALATO. Notifica interna registrata." },
                 onFailure = { "Errore invio segnalazione: ${it.localizedMessage ?: "verifica i campi"}" }
             )
         }
     }
 
-    fun moderateCitizenReport(reportId: String, status: VerificationStatus) {
+    fun updateCitizenReportWorkflow(
+        reportId: String,
+        newStatus: VerificationStatus,
+        transitionReason: String,
+        waterEvidenceClass: WaterEvidenceClass? = null,
+        assignedTo: String? = null,
+        assignedAuthority: String? = null,
+        repairEvidenceNote: String? = null
+    ) {
+        if (!_workspaceRole.value.canModerate) {
+            _feedbackBanner.value = "Separazione ruoli: un ${_workspaceRole.value.labelIt} non può modificare lo stato di una segnalazione."
+            return
+        }
+        if (newStatus == VerificationStatus.ASSEGNATO && !_workspaceRole.value.canAssign) {
+            _feedbackBanner.value = "Solo Operatore, Dirigente o Amministratore può assegnare internamente a un tecnico."
+            return
+        }
         viewModelScope.launch {
-            val res = cloudRepo.updateCitizenReportStatus(currentUserId, reportId, status)
+            val res = cloudRepo.updateCitizenReportWorkflow(
+                userId = currentUserId,
+                actorDisplayName = "$userDisplayName (${_workspaceRole.value.labelIt})",
+                reportId = reportId,
+                newStatus = newStatus,
+                transitionReason = transitionReason,
+                waterEvidenceClass = waterEvidenceClass,
+                assignedTo = assignedTo,
+                assignedAuthority = assignedAuthority,
+                repairEvidenceNote = repairEvidenceNote
+            )
             _feedbackBanner.value = res.fold(
-                onSuccess = { "Moderazione aggiornata: ${status.labelIt}." },
-                onFailure = { "Errore moderazione: ${it.localizedMessage ?: "operazione negata"}" }
+                onSuccess = { "Protocollo aggiornato a ${newStatus.labelIt} (registrato in Audit Log)." },
+                onFailure = { "Transizione bloccata: ${it.localizedMessage ?: "verifica motivazione o prova riparazione"}" }
+            )
+        }
+    }
+
+    fun createWaterRotationNotice(draft: WaterRotationNoticeDoc) {
+        if (!_workspaceRole.value.canModerate) {
+            _feedbackBanner.value = "Ruolo ${_workspaceRole.value.labelIt}: non autorizzato a importare turnazioni."
+            return
+        }
+        viewModelScope.launch {
+            val res = cloudRepo.createWaterRotationNotice(currentUserId, draft)
+            _feedbackBanner.value = res.fold(
+                onSuccess = { "Documento turnazione 2026 importato con hash SHA-256 (ID: ${it.take(8)})." },
+                onFailure = { "Import turnazione respinto: ${it.localizedMessage ?: "verifica data 2026 e URL HTTPS"}" }
             )
         }
     }
 
     fun createIntervention(draft: InterventionDoc) {
+        if (!_workspaceRole.value.canModerate) {
+            _feedbackBanner.value = "Operazione negata per ruolo ${_workspaceRole.value.labelIt}."
+            return
+        }
         viewModelScope.launch {
             val res = cloudRepo.createIntervention(currentUserId, draft)
             _feedbackBanner.value = res.fold(
-                onSuccess = { "Intervento municipale collegato registrato." },
+                onSuccess = { "Intervento collegato registrato." },
                 onFailure = { "Errore registrazione intervento: ${it.localizedMessage ?: "verifica dati"}" }
             )
         }
@@ -282,6 +413,10 @@ class CivicViewModel(
         format: String,
         rawContent: String
     ) {
+        if (!_workspaceRole.value.canModerate) {
+            _feedbackBanner.value = "Operazione negata per ruolo ${_workspaceRole.value.labelIt}."
+            return
+        }
         viewModelScope.launch {
             val res = cloudRepo.importInstitutionalDataset2026(
                 userId = currentUserId,
@@ -316,6 +451,7 @@ class CivicViewModel(
             sourceStatuses = sourceStatuses.value,
             problems = (problemsState.value as? CloudUiState.Success)?.data.orEmpty(),
             citizenReports = (citizenReportsState.value as? CloudUiState.Success)?.data.orEmpty(),
+            waterRotations = (waterRotationsState.value as? CloudUiState.Success)?.data.orEmpty(),
             interventions = (interventionsState.value as? CloudUiState.Success)?.data.orEmpty(),
             institutionalImports = (institutionalImportsState.value as? CloudUiState.Success)?.data.orEmpty()
         )
@@ -352,7 +488,7 @@ class CivicViewModel(
                 _aiMessages.value = _aiMessages.value.map { msg ->
                     if (msg.id == aiMsgId) {
                         msg.copy(
-                            text = "Servizio AI non disponibile. Verifica la connessione.",
+                            text = "Errore Firebase AI Logic: ${e.localizedMessage ?: "verifica connessione o App Check."}",
                             isStreaming = false,
                             isError = true
                         )
@@ -390,6 +526,33 @@ class CivicViewModel(
                 fileName = "canicatti_084011_2026_criticita.csv",
                 mimeType = "text/csv",
                 content = ReportExporter.buildProblemsCsv(probs)
+            )
+            "DATA_REQUEST" -> ExportPayload(
+                fileName = "richiesta_dati_incontro_tecnico_canicatti_2026.txt",
+                mimeType = "text/plain",
+                content = buildString {
+                    appendLine("Oggetto: Richiesta incontro tecnico e disponibilità dati — progetto pilota XILON CIVITAS AI")
+                    appendLine("Data documento: ${IntegrityGuard.realTodayRomeIso()} (Europe/Rome)")
+                    appendLine("Destinatari: Sig. Sindaco del Comune di Canicattì (ISTAT 084011), Ufficio Tecnico, SITR, Protezione Civile, AICA")
+                    appendLine()
+                    appendLine("Spett.le Comune di Canicattì,")
+                    appendLine("propongo un incontro per valutare una piattaforma di supporto alla gestione delle criticità urbane, con particolare attenzione alle perdite idriche, viabilità, rifiuti e manutenzione.")
+                    appendLine()
+                    appendLine("Si richiede di individuare un referente tecnico e valutare, nei limiti delle autorizzazioni e delle licenze, la disponibilità in sola lettura dei seguenti dati:")
+                    appendLine("- Cartografia SITR e inventari stradali;")
+                    appendLine("- Turnazioni idriche ufficiali e avvisi (con coinvolgimento AICA);")
+                    appendLine("- Registro guasti e interventi;")
+                    appendLine("- Dati aggregati di pressione e portata (sola lettura, nessun controllo valvole);")
+                    appendLine("- Inventari illuminazione pubblica e manutenzione;")
+                    appendLine("- Documenti, ordinanze e lavori pubblici 2026;")
+                    appendLine("- Eventuali interfacce di interoperabilità.")
+                    appendLine()
+                    appendLine("Prima di qualsiasi integrazione si propone di definire congiuntamente finalità, ruoli privacy (GDPR), sicurezza, conservazione, licenze, frequenza di aggiornamento e modalità di collaudo.")
+                    appendLine("Non si richiedono credenziali personali o accessi indiscriminati.")
+                    appendLine()
+                    appendLine("Cordiali saluti,")
+                    appendLine("XilonDev — Proposta Pilota Indipendente XILON CIVITAS AI (Canicattì 2026)")
+                }
             )
             else -> ExportPayload(
                 fileName = "dossier_sindaco_canicatti_2026.md",

@@ -1,0 +1,2 @@
+Kotlin compiler timed out; JVM tests not validated
+6/6 static checks PASS

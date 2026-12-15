@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -12,11 +13,13 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.AccountBalance
 import androidx.compose.material.icons.filled.GppGood
 import androidx.compose.material.icons.filled.LocationCity
@@ -29,6 +32,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -46,9 +50,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
 import androidx.credentials.CredentialManager
 import com.example.core.firebase.attemptAutoSignIn
 import com.example.core.firebase.onGoogleSignInClicked
@@ -63,18 +64,16 @@ import com.example.ui.theme.StatusEmergencyRed
 fun AuthScreen(
     language: AppLanguage,
     onLanguageChange: (AppLanguage) -> Unit,
-    onAuthSuccess: () -> Unit
+    onAuthSuccess: () -> Unit,
+    onBackToCitizenPortal: (() -> Unit)? = null
 ) {
+    if (onBackToCitizenPortal != null) {
+        BackHandler { onBackToCitizenPortal() }
+    }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val credentialManager = remember(context) { CredentialManager.create(context) }
     val labels = Localization.labels(language)
-
-    var publicMode by remember { mutableStateOf(false) }
-    if (publicMode) {
-        PublicSourcesScreen(language = language, onBack = { publicMode = false })
-        return
-    }
 
     var isLoading by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
@@ -128,17 +127,17 @@ fun AuthScreen(
                 }
             }
 
-            // Civic Crest Emblem
+            // Civic Crest Emblem with Sicilian Gold Accent
             Surface(
                 shape = RoundedCornerShape(24.dp),
-                color = Color.White.copy(alpha = 0.14f),
+                color = Color(0xFFD99B26).copy(alpha = 0.20f),
                 modifier = Modifier.size(84.dp)
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
                         imageVector = Icons.Filled.AccountBalance,
                         contentDescription = "Stemma digitale Comune di Canicattì",
-                        tint = Color.White,
+                        tint = Color(0xFFF5C469),
                         modifier = Modifier.size(44.dp)
                     )
                 }
@@ -146,13 +145,20 @@ fun AuthScreen(
 
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
+                    text = "CITTÀ DI CANICATTÌ • ISTAT 084011",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = Color(0xFFF5C469),
+                    fontWeight = FontWeight.Bold
+                )
+                Spacer(Modifier.height(4.dp))
+                Text(
                     text = labels.appTitle,
                     style = MaterialTheme.typography.displaySmall,
                     color = Color.White
                 )
                 Spacer(Modifier.height(6.dp))
                 Text(
-                    text = labels.appSubtitle,
+                    text = "Cruscotto Esecutivo — Proposta Pilota per il Sindaco",
                     style = MaterialTheme.typography.labelMedium,
                     color = Color(0xFFCDECFB)
                 )
@@ -169,29 +175,29 @@ fun AuthScreen(
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
                     Text(
-                        text = labels.signInTitle,
+                        text = "Accesso Riservato al Sindaco e agli Uffici",
                         style = MaterialTheme.typography.titleLarge,
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
-                        text = labels.signInSubtitle,
+                        text = "Proposta di progetto pilota indipendente (XilonDev) per il controllo territoriale reale di Canicattì. Non ancora servizio ufficiale del Comune senza convenzione.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
 
-                    // Trust pillars
+                    // Trust pillars tailored to the Mayor's requirements
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         TrustRow(
                             icon = Icons.Filled.GppGood,
-                            text = "Esclusivamente osservazioni reali 2026 con provenienza SHA-256 — zero simulazioni."
+                            text = "Zero dati simulati: solo segnalazioni reali, foto senza EXIF (SHA-256) e Open Data 2026."
                         )
                         TrustRow(
                             icon = Icons.Filled.LocationCity,
-                            text = "40 moduli da collaudare, GIS territoriale OSM/INGV/Copernicus, Registro Criticità e Segnalazioni."
+                            text = "Mappa stradale e satellitare di Canicattì, Protocollo Perdite Idriche, Turni AICA e Dossier Sindaco."
                         )
                         TrustRow(
                             icon = Icons.Filled.VerifiedUser,
-                            text = "Accesso comunale protetto; assistente AI esterno soggetto a disponibilità e verifica delle risposte."
+                            text = "Separazione rigorosa dei ruoli (Sindaco, Operatore, Tecnico, Cittadino, Auditor) e tracciamento Audit Log."
                         )
                     }
 
@@ -210,17 +216,6 @@ fun AuthScreen(
                         }
                     }
 
-                    androidx.compose.material3.OutlinedButton(
-                        onClick = { publicMode = true },
-                        enabled = !isLoading,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text(when (language.code.lowercase()) {
-                            "ro" -> "Consultă sursele publice fără cont"
-                            "en" -> "Browse public sources without an account"
-                            else -> "Consulta le fonti pubbliche senza account"
-                        })
-                    }
                     Button(
                         onClick = {
                             errorMessage = null
@@ -234,11 +229,7 @@ fun AuthScreen(
                                 },
                                 onAuthError = { msg ->
                                     isLoading = false
-                                    errorMessage = msg + "\n" + when (language.code) {
-                                        "ro" -> "Dacă autentificarea persistă, contactează administratorul pentru verificarea certificatului APK și a configurației Google."
-                                        "en" -> "If sign-in keeps failing, ask the administrator to verify the APK certificate and Google configuration."
-                                        else -> "Se il problema persiste, chiedere al tecnico di verificare il certificato APK e la configurazione Google."
-                                    }
+                                    errorMessage = msg + "\nVerificare il certificato APK e la configurazione Google."
                                 },
                                 scope = scope,
                                 onAuthCancelled = {
@@ -266,6 +257,24 @@ fun AuthScreen(
                                 style = MaterialTheme.typography.labelLarge,
                                 fontWeight = FontWeight.Bold
                             )
+                        }
+                    }
+                    if (onBackToCitizenPortal != null) {
+                        OutlinedButton(
+                            onClick = onBackToCitizenPortal,
+                            shape = RoundedCornerShape(14.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(48.dp)
+                                .testTag("back_to_citizen_portal_button")
+                        ) {
+                            Icon(
+                                Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(Modifier.width(6.dp))
+                            Text("Torna al Portale Cittadini (Accesso libero)")
                         }
                     }
                 }
@@ -300,73 +309,5 @@ private fun TrustRow(
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
-    }
-}
-
-@Composable
-private fun PublicSourcesScreen(language: AppLanguage, onBack: () -> Unit) {
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    var loading by remember { mutableStateOf(false) }
-    var results by remember { mutableStateOf(emptyList<com.example.data.remote.ConnectorResult>()) }
-    var failure by remember { mutableStateOf(false) }
-    val sources = com.example.domain.model.ModuleCatalog.allSources.filter {
-        it.sourceId in setOf("SRC_INGV_FDSNWS", "SRC_OPENMETEO_WEATHER", "SRC_OPENMETEO_AQ", "SRC_COPERNICUS_CDSE", "SRC_OSM_OVERPASS")
-    }
-    val urls = mapOf(
-        "SRC_INGV_FDSNWS" to "https://terremoti.ingv.it/",
-        "SRC_OPENMETEO_WEATHER" to "https://open-meteo.com/",
-        "SRC_OPENMETEO_AQ" to "https://open-meteo.com/",
-        "SRC_COPERNICUS_CDSE" to "https://dataspace.copernicus.eu/",
-        "SRC_OSM_OVERPASS" to "https://www.openstreetmap.org/"
-    )
-    Column(Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(24.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Button(onClick = onBack) { Text("← Login") }
-        Text("Canicattì — Fonti pubbliche", style = MaterialTheme.typography.headlineSmall)
-        Text(when (language.code.lowercase()) {
-            "ro" -> "Legături către surse externe. Nu reprezintă date 2026 deja verificate. Funcțiile administrative necesită autentificare."
-            "en" -> "External source links, not verified 2026 records. Administrative functions require sign-in."
-            else -> "Collegamenti a fonti esterne, non dati 2026 già verificati. Le funzioni amministrative richiedono autenticazione."
-        })
-        Button(enabled = !loading, onClick = {
-            loading = true
-            failure = false
-            results = emptyList()
-            scope.launch {
-                try {
-                    val connector = com.example.data.remote.RealCivicConnectors()
-                    val config = com.example.core.integrity.MunicipalityRegistry.CANICATTI_084011
-                    results = kotlinx.coroutines.coroutineScope {
-                        listOf(async { connector.fetchIngvSeismic2026(config) }, async { connector.fetchOpenMeteoWeather2026(config) }, async { connector.fetchAirQuality2026(config) }).awaitAll()
-                    }
-                } catch (e: kotlinx.coroutines.CancellationException) { throw e }
-                catch (_: Exception) { failure = true }
-                finally { loading = false }
-            }
-        }) { Text("Aggiorna dati pubblici 2026") }
-        if (loading) CircularProgressIndicator()
-        if (failure) Text("Aggiornamento non riuscito. Nessun dato sostitutivo.")
-        results.forEach { result ->
-            Text(result.sourceId + " — " + result.status.name, style = MaterialTheme.typography.titleMedium)
-            result.errorMessage?.let { Text(it) }
-            Text("Record: " + result.observations.size)
-            result.observations.sortedByDescending { it.observationDate }.take(10).forEach { obs ->
-                Text(obs.observationDate + " — " + obs.evidenceExcerpt)
-                Text(listOfNotNull(obs.originalValue, obs.measurementUnit).joinToString(" ") + " | " + obs.verificationStatus)
-                Text("SHA-256: " + obs.documentHash, style = MaterialTheme.typography.labelSmall)
-            }
-        }
-        sources.forEach { source ->
-            androidx.compose.material3.OutlinedButton(onClick = {
-                urls[source.sourceId]?.let { url ->
-                    try {
-                        context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url)))
-                    } catch (_: android.content.ActivityNotFoundException) {
-                        android.widget.Toast.makeText(context, "Browser non disponibile", android.widget.Toast.LENGTH_SHORT).show()
-                    }
-                }
-            }, modifier = Modifier.fillMaxWidth()) { Text(source.name) }
-        }
     }
 }

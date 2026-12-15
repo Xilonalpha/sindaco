@@ -1,0 +1,22 @@
+[Unit]
+Description=Civitas AI gateway
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=civitas-ai
+Group=civitas-ai
+WorkingDirectory=/opt/civitas/ai-gateway
+EnvironmentFile=/etc/civitas/ai.env
+Environment=CIVITAS_QUOTA_DB=/var/lib/civitas-ai/quota.sqlite3
+ExecStart=/opt/civitas/venv/bin/python server.py
+StateDirectory=civitas-ai
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target

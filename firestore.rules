@@ -268,11 +268,15 @@ service cloud.firestore {
     match /municipalities/{municipalityId}/water_turns/{turnId} {
       allow read: if municipalityId == '084011' && canReadMunicipal();
       allow create: if municipalityId == '084011' && canWriteMunicipal() && isValidId(turnId) &&
-        incoming().keys().hasOnly(['observationDate','address','sourceUrl','documentHash','userId','createdAt']) &&
+        incoming().keys().hasOnly(['observationDate','address','sourceUrl','documentHash','userId','createdAt','scheduledWindowText','sourceClass','scheduleStatus','sourcePage']) &&
         incoming().keys().hasAll(['observationDate','address','sourceUrl','documentHash','userId','createdAt']) &&
         incoming().userId == request.auth.uid && incoming().createdAt == request.time &&
         isValidDate2026(incoming().observationDate) && incoming().address is string && incoming().address.size() > 0 && incoming().address.size() <= 250 &&
         incoming().sourceUrl is string && incoming().sourceUrl.size() <= 2000 && incoming().sourceUrl.matches('^https://.+$') &&
+        isValidOptionalString(incoming(), 'scheduledWindowText', 300) &&
+        isValidOptionalString(incoming(), 'sourcePage', 60) &&
+        (!('sourceClass' in incoming()) || incoming().sourceClass in ['UFFICIALE_AICA','UFFICIALE_COMUNE','SECONDARIA_CIVICA']) &&
+        (!('scheduleStatus' in incoming()) || incoming().scheduleStatus in ['PROGRAMMATO','CONFERMATO','POSTICIPATO','SCONOSCIUTO']) &&
         incoming().documentHash is string && incoming().documentHash.matches('^[a-f0-9]{64}$');
       allow update, delete: if false;
     }

@@ -10,7 +10,7 @@
         "workspaceRole": {
           "type": "string",
           "enum": ["SINDACO", "ASSESSORE", "DIRIGENTE", "TECNICO_COMUNALE", "PROTEZIONE_CIVILE", "OPERATORE", "AUDITOR", "CITTADINO", "AMMINISTRATORE"],
-          "description": "Operational view role label (UI perspective only)."
+          "description": "Operational workspace role enforcing separation between Citizen, Operator, Technician, and Auditor."
         },
         "languageCode": { "type": "string", "enum": ["it", "ro", "en"], "description": "UI language." },
         "municipalityCode": { "type": "string", "description": "ISTAT municipality code (default 084011)." },
@@ -36,7 +36,7 @@
         "longitude": { "type": "number" },
         "verificationStatus": {
           "type": "string",
-          "enum": ["SEGNALATO", "IN_VERIFICA", "CONFERMATO", "INTERVENTO_PROGRAMMATO", "INTERVENTO_IN_CORSO", "RISOLTO", "STATO_ATTUALE_NON_VERIFICATO", "SEGNALAZIONE_SMENTITA"]
+          "enum": ["SEGNALATO", "IN_VERIFICA", "CONFERMATO", "ASSEGNATO", "IN_CORSO", "INTERVENTO_PROGRAMMATO", "INTERVENTO_IN_CORSO", "RISOLTO", "STATO_ATTUALE_NON_VERIFICATO", "RESPINTO", "SEGNALAZIONE_SMENTITA"]
         },
         "priorityClass": {
           "type": "string",
@@ -58,7 +58,7 @@
     },
     "CitizenReport": {
       "title": "CitizenReport",
-      "description": "Citizen-submitted report with explicit GPS consent, Photo Picker metadata hash, and privacy anonymization attestation.",
+      "description": "P0 citizen/field report with EXIF-stripped photo metadata, GPS accuracy in meters, AI visual-only observation, Water Protocol state machine, internal assignment, and documented repair evidence before RISOLTO.",
       "type": "object",
       "properties": {
         "userId": { "type": "string" },
@@ -72,20 +72,57 @@
         "locationPrecision": { "type": "string", "enum": ["PUNTO", "SEGMENTO", "STRADA", "QUARTIERE", "SCONOSCIUTA"] },
         "latitude": { "type": "number" },
         "longitude": { "type": "number" },
+        "gpsAccuracyMeters": { "type": "number" },
         "moderationStatus": {
           "type": "string",
-          "enum": ["SEGNALATO", "IN_VERIFICA", "CONFERMATO", "RISOLTO", "SEGNALAZIONE_SMENTITA"]
+          "enum": ["SEGNALATO", "IN_VERIFICA", "CONFERMATO", "ASSEGNATO", "IN_CORSO", "RISOLTO", "STATO_ATTUALE_NON_VERIFICATO", "RESPINTO", "SEGNALAZIONE_SMENTITA"]
+        },
+        "waterEvidenceClass": {
+          "type": "string",
+          "enum": ["ACQUA_VISIBILE", "POSSIBILE_PERDITA", "ORIGINE_CONFERMATA_TECNICO"]
         },
         "privacyAnonymized": { "type": "boolean" },
         "gpsConsentGranted": { "type": "boolean" },
+        "exifStripped": { "type": "boolean" },
         "photoUri": { "type": "string" },
         "photoMetadataHash": { "type": "string" },
+        "mimeType": { "type": "string", "enum": ["image/jpeg", "image/png", "image/webp"] },
+        "fileSizeBytes": { "type": "integer" },
+        "aiVisualObservation": { "type": "string" },
+        "aiLimitations": { "type": "string" },
+        "assignedTo": { "type": "string" },
+        "assignedAuthority": { "type": "string" },
+        "transitionReason": { "type": "string" },
+        "repairEvidenceNote": { "type": "string" },
         "contentHash": { "type": "string" },
         "observationDate": { "type": "string" },
+        "observationTimestampRome": { "type": "string" },
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["userId", "municipalityCode", "category", "description", "address", "locationPrecision", "moderationStatus", "privacyAnonymized", "gpsConsentGranted", "contentHash", "observationDate", "createdAt", "updatedAt"]
+    },
+    "WaterRotationNotice": {
+      "title": "WaterRotationNotice",
+      "description": "P0 Canicattì 2026 water distribution schedule notice separating Official AICA/Comune documents from secondary civic calendars. Scheduled rotation never proves actual water flow.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "municipalityCode": { "type": "string" },
+        "zoneOrStreet": { "type": "string" },
+        "sourceClass": { "type": "string", "enum": ["UFFICIALE_AICA", "UFFICIALE_COMUNE", "SECONDARIA_CIVICA"] },
+        "scheduleStatus": { "type": "string", "enum": ["PROGRAMMATO", "CONFERMATO", "POSTICIPATO", "SCONOSCIUTO"] },
+        "scheduledWindowText": { "type": "string" },
+        "sourceUrl": { "type": "string" },
+        "sourcePage": { "type": "string" },
+        "documentHash": { "type": "string" },
+        "referenceDate": { "type": "string" },
+        "importDate": { "type": "string" },
+        "notes": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "municipalityCode", "zoneOrStreet", "sourceClass", "scheduleStatus", "scheduledWindowText", "sourceUrl", "documentHash", "referenceDate", "importDate", "createdAt", "updatedAt"]
     },
     "Intervention": {
       "title": "Intervention",
@@ -157,7 +194,11 @@
     },
     "/users/{userId}/citizen_reports/{reportId}": {
       "schema": { "$ref": "#/entities/CitizenReport" },
-      "description": "Owner-isolated Segnalazioni Cittadine 2026."
+      "description": "Owner-isolated P0 Segnalazioni Cittadine 2026 with Water Protocol audit trail."
+    },
+    "/users/{userId}/water_rotations/{rotationId}": {
+      "schema": { "$ref": "#/entities/WaterRotationNotice" },
+      "description": "Owner-isolated P0 Turni Idrici Canicattì 2026 (official vs civic secondary)."
     },
     "/users/{userId}/interventions/{interventionId}": {
       "schema": { "$ref": "#/entities/Intervention" },

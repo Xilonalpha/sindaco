@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -15,8 +16,10 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.FactCheck
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Security
+import androidx.compose.material.icons.filled.SensorsOff
 import androidx.compose.material.icons.filled.UploadFile
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -41,10 +44,14 @@ import com.example.data.local.IngestionJobEntity
 import com.example.data.local.SourceStatusEntity
 import com.example.domain.model.AuditLogDoc
 import com.example.domain.model.CivicModuleDefinition
+import com.example.domain.model.CollaudoItem
+import com.example.domain.model.CollaudoOutcome
 import com.example.domain.model.DataQualityIssue
 import com.example.domain.model.InstitutionalImportDoc
 import com.example.domain.model.ModuleCatalog
+import com.example.domain.model.SensorConnectorRegistry
 import com.example.domain.model.SourceStatus
+import com.example.domain.model.WorkspaceRole
 import com.example.ui.theme.StatusEmergencyBg
 import com.example.ui.theme.StatusEmergencyRed
 import com.example.ui.theme.StatusInfoBg
@@ -56,11 +63,14 @@ import com.example.ui.theme.StatusWarningBg
 
 @Composable
 fun SourcesAndQualityScreen(
+    currentRole: WorkspaceRole,
     sourceStatuses: List<SourceStatusEntity>,
     recentJobs: List<IngestionJobEntity>,
     dataQualityIssues: List<DataQualityIssue>,
     institutionalImports: List<InstitutionalImportDoc>,
     auditLogs: List<AuditLogDoc>,
+    collaudoChecklist: List<CollaudoItem>,
+    onCycleCollaudo: (Int) -> Unit,
     onExport: (String) -> Unit,
     onOpenInstitutionalImport: () -> Unit
 ) {
@@ -71,7 +81,7 @@ fun SourcesAndQualityScreen(
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        // Export Dossier & Open Data Section (Section 16)
+        // Export Dossier & Open Data Section
         item {
             Card(
                 shape = RoundedCornerShape(18.dp),
@@ -81,9 +91,9 @@ fun SourcesAndQualityScreen(
                     modifier = Modifier.padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Text("Esportazione Dossier Sindaco & Dataset 2026", style = MaterialTheme.typography.titleMedium)
+                    Text("Esportazione Rapporto Italiano & Dataset 2026", style = MaterialTheme.typography.titleMedium)
                     Text(
-                        text = "Esporta file locali verificati con hash SHA-256 (nessuna trasmissione automatica di atti ufficiali senza autorizzazione).",
+                        text = "Esporta file locali verificati con hash SHA-256 (nessuna statistica fittizia; nessuna trasmissione automatica di atti ufficiali senza autorizzazione).",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -111,36 +121,28 @@ fun SourcesAndQualityScreen(
                             modifier = Modifier.weight(1f).testTag("export_geojson")
                         ) { Text("GIS GeoJSON", maxLines = 1) }
                     }
-                    FilledTonalButton(
-                        onClick = onOpenInstitutionalImport,
-                        modifier = Modifier.fillMaxWidth().testTag("open_institutional_import_sources")
-                    ) {
-                        Icon(Icons.Filled.UploadFile, contentDescription = null, modifier = Modifier.size(16.dp))
-                        Spacer(Modifier.width(6.dp))
-                        Text("Importa Dataset Istituzionale 2026 (CSV / JSON)")
+                    if (currentRole.canModerate) {
+                        FilledTonalButton(
+                            onClick = onOpenInstitutionalImport,
+                            modifier = Modifier.fillMaxWidth().testTag("open_institutional_import_sources")
+                        ) {
+                            Icon(Icons.Filled.UploadFile, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text("Importa Dataset Istituzionale 2026 (CSV / JSON)")
+                        }
                     }
                 }
             }
         }
 
-        // Source Registry (All 25 Candidate Sources)
+        // P1 Modular Sensor & Telemetry Connectors (Strictly Read-Only, Zero Fake Access)
         item {
-            Text(
-                text = "Registro Fonti Ufficiali (${ModuleCatalog.allSources.size})",
-                style = MaterialTheme.typography.titleMedium
-            )
-        }
-
-        items(ModuleCatalog.allSources, key = { it.sourceId }) { src ->
-            val st = statusMap[src.sourceId]
-            val statusEnum = SourceStatus.entries.firstOrNull { it.name == st?.status }
-                ?: SourceStatus.VERIFICA_NECESSARIA
-            val (bg, fg) = when (statusEnum) {
-                SourceStatus.OPERATIVA -> StatusVerifiedBg to StatusVerifiedGreen
-                SourceStatus.PARZIALMENTE_DISPONIBILE -> StatusInfoBg to StatusInfoSlate
-                SourceStatus.NON_RAGGIUNGIBILE, SourceStatus.ACCESSO_RISERVATO -> StatusEmergencyBg to StatusEmergencyRed
-                else -> StatusWarningBg to StatusWarningAmber
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Icon(Icons.Filled.SensorsOff, contentDescription = null, modifier = Modifier.size(18.dp))
+                Text("Connettori Modulari P1 (Sola Lettura — Zero Accessi Fittizi)", style = MaterialTheme.typography.titleMedium)
             }
+        }
+        items(SensorConnectorRegistry.p1Connectors, key = { it.connectorId }) { spec ->
             Card(
                 shape = RoundedCornerShape(14.dp),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
@@ -153,8 +155,102 @@ fun SourcesAndQualityScreen(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
+                        Text(spec.nameIt, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+                        StatusMiniBadge(spec.status.labelIt, StatusWarningBg, StatusWarningAmber)
+                    }
+                    Text(
+                        text = "Protocollo: ${spec.protocol} • Copertura: ${spec.coverageStatus.labelIt}",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.secondary
+                    )
+                    Text(
+                        text = "Vincolo sicurezza: ${spec.securityConstraintIt}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Text(
+                        text = "Autorizzazione richiesta: ${spec.requiredAuthorizationIt}",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = StatusEmergencyRed
+                    )
+                }
+            }
+        }
+
+        // Collaudo 16/12/2026 — 12-Point Field Verification Checklist (Starts strictly NON ESEGUITO)
+        item {
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Icon(Icons.AutoMirrored.Filled.FactCheck, contentDescription = null, modifier = Modifier.size(18.dp))
+                Text("Checklist Collaudo 16/12/2026 (Stato iniziale: NON ESEGUITO)", style = MaterialTheme.typography.titleMedium)
+            }
+        }
+        items(collaudoChecklist, key = { it.number }) { item ->
+            val (cBg, cFg) = when (item.outcome) {
+                CollaudoOutcome.PASS -> StatusVerifiedBg to StatusVerifiedGreen
+                CollaudoOutcome.FAIL -> StatusEmergencyBg to StatusEmergencyRed
+                CollaudoOutcome.NON_ESEGUITO -> StatusWarningBg to StatusWarningAmber
+            }
+            Card(
+                shape = RoundedCornerShape(12.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { onCycleCollaudo(item.number) }
+                    .testTag("collaudo_item_${item.number}")
+            ) {
+                Row(
+                    modifier = Modifier.padding(12.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text(
+                        text = "${item.number}. ${item.descriptionIt}",
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.weight(1f).padding(end = 8.dp)
+                    )
+                    StatusMiniBadge(item.outcome.labelIt, cBg, cFg)
+                }
+            }
+        }
+
+        // Source Registry (All Registered Official + Secondary Unofficial Sources)
+        item {
+            Text(
+                text = "Registro Fonti (${ModuleCatalog.allSources.size}) — Ufficiali vs Secondarie",
+                style = MaterialTheme.typography.titleMedium
+            )
+        }
+
+        items(ModuleCatalog.allSources, key = { it.sourceId }) { src ->
+            val st = statusMap[src.sourceId]
+            val statusEnum = SourceStatus.entries.firstOrNull { it.name == st?.status }
+                ?: SourceStatus.VERIFICA_NECESSARIA
+            val (bg, fg) = when {
+                src.isSecondaryUnofficial -> StatusWarningBg to StatusWarningAmber
+                statusEnum == SourceStatus.OPERATIVA -> StatusVerifiedBg to StatusVerifiedGreen
+                statusEnum == SourceStatus.PARZIALMENTE_DISPONIBILE -> StatusInfoBg to StatusInfoSlate
+                statusEnum == SourceStatus.NON_RAGGIUNGIBILE || statusEnum == SourceStatus.ACCESSO_RISERVATO -> StatusEmergencyBg to StatusEmergencyRed
+                else -> StatusWarningBg to StatusWarningAmber
+            }
+            Card(
+                shape = RoundedCornerShape(14.dp),
+                colors = CardDefaults.cardColors(
+                    containerColor = if (src.isSecondaryUnofficial) StatusWarningBg.copy(alpha = 0.45f) else MaterialTheme.colorScheme.surface
+                )
+            ) {
+                Column(
+                    modifier = Modifier.padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
                         Text(src.name, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
-                        StatusMiniBadge(statusEnum.labelIt, bg, fg)
+                        StatusMiniBadge(
+                            if (src.isSecondaryUnofficial) "SECONDARIA NON UFFICIALE" else statusEnum.labelIt,
+                            bg,
+                            fg
+                        )
                     }
                     Text(
                         text = "${src.institution} • Licenza: ${src.license} • Metodo: ${src.method}",
@@ -167,9 +263,16 @@ fun SourcesAndQualityScreen(
                         color = MaterialTheme.colorScheme.secondary
                     )
                     Text(
-                        text = "HTTP: ${st?.httpCode ?: "N/D"} • Record 2026: ${st?.eligibleRecordCount ?: 0} • Ultima verifica: ${st?.lastCheckIso?.take(19) ?: "Mai"}",
-                        style = MaterialTheme.typography.labelSmall
+                        text = src.accessNote,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
+                    if (!src.isSecondaryUnofficial) {
+                        Text(
+                            text = "HTTP: ${st?.httpCode ?: "N/D"} • Record 2026: ${st?.eligibleRecordCount ?: "N/D"} • Ultima verifica: ${st?.lastCheckIso?.take(19) ?: "Mai"}",
+                            style = MaterialTheme.typography.labelSmall
+                        )
+                    }
                     val hash = st?.responseHash
                     if (!hash.isNullOrBlank()) {
                         Text(
@@ -220,14 +323,14 @@ fun SourcesAndQualityScreen(
             }
         }
 
-        // Immutable Audit Trail (Section 19)
+        // Immutable Audit Trail
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Icon(Icons.Filled.Security, contentDescription = null, modifier = Modifier.size(18.dp))
-                Text("Audit Log Immutabile GDPR/AgID (${auditLogs.size})", style = MaterialTheme.typography.titleMedium)
+                Text("Audit Log Immutabile Append-Only (${auditLogs.size})", style = MaterialTheme.typography.titleMedium)
             }
         }
-        items(auditLogs.take(15), key = { it.id }) { log ->
+        items(auditLogs.take(20), key = { it.id }) { log ->
             Text(
                 text = "• [${log.action}] ${log.entityType}#${log.entityId.take(8)} — ${log.details}",
                 style = MaterialTheme.typography.labelSmall,

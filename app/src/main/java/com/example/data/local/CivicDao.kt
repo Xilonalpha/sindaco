@@ -40,4 +40,16 @@ interface CivicDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertGisFeatures(features: List<GisFeatureEntity>)
+
+    @Query("SELECT * FROM local_citizen_reports_2026 ORDER BY observationTimestampRome DESC")
+    fun observeLocalCitizenReports(): Flow<List<LocalCitizenReportEntity>>
+
+    @Query("SELECT * FROM local_citizen_reports_2026 WHERE syncedToCloud = 0 ORDER BY observationTimestampRome ASC")
+    suspend fun getUnsyncedLocalCitizenReports(): List<LocalCitizenReportEntity>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertLocalCitizenReport(report: LocalCitizenReportEntity)
+
+    @Query("UPDATE local_citizen_reports_2026 SET syncedToCloud = 1 WHERE localId = :localId")
+    suspend fun markLocalCitizenReportSynced(localId: String)
 }

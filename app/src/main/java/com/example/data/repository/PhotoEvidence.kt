@@ -14,6 +14,41 @@ import java.security.MessageDigest
 
 /** Re-encode selected evidence to remove EXIF; hash the actual uploaded bytes. */
 object PhotoEvidence {
+    suspend fun uploadSanitized(context: Context, uid: String, reportId: String, rawPath: String, expectedHash: String): Pair<String, String> {
+        val bytes = withContext(Dispatchers.IO) {
+            val root = java.io.File(context.filesDir, "sanitized_evidence").canonicalFile
+            val file = java.io.File(rawPath).canonicalFile
+            require(file.parentFile == root && file.name.endsWith(".jpg") && file.length() in 1L..5_000_000L)
+            file.inputStream().use { input ->
+                val out = ByteArrayOutputStream()
+                val buffer = ByteArray(8192)
+                while (true) {
+                    val n = input.read(buffer)
+                    if (n < 0) break
+                    require(out.size() + n <= 5_000_000)
+                    out.write(buffer, 0, n)
+                }
+                out.toByteArray()
+            }.also { require(it.size in 1..5_000_000) }
+        }
+        val hash = com.example.core.integrity.IntegrityGuard.sha256Bytes(bytes)
+        require(hash == expectedHash) { "Integrità foto non valida" }
+        val path = "municipalities/084011/evidence/$uid/$reportId.jpg"
+        val ref = FirebaseStorage.getInstance().reference.child(path)
+        try {
+            ref.putBytes(bytes, StorageMetadata.Builder().setContentType("image/jpeg").build()).await()
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            // Immutable storage: a previous attempt may already have uploaded the object.
+            val existing = ref.getBytes(5_000_000L).await()
+            require(com.example.core.integrity.IntegrityGuard.sha256Bytes(existing) == hash) {
+                "Foto esistente diversa: ripetizione rifiutata"
+            }
+        }
+        return path to hash
+    }
+
     suspend fun upload(context: Context, uid: String, reportId: String, rawUri: String): Pair<String, String> {
         val bytes = withContext(Dispatchers.IO) {
             val uri = Uri.parse(rawUri)

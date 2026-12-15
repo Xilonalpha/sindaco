@@ -1,0 +1,54 @@
+XILON CIVITAS AI — completare urgentă a proiectului existent, 16
+decembrie 2026 Nu rescrie proiectul. Inspectează repository-ul,
+build-ul, schema, rutele și modulele existente. Salvează un checkpoint
+înainte de modificări. Păstrează cele 40 de module și interfața.
+Reutilizează backendul și baza de date existente; nu migra la Firebase
+dacă persistența și sincronizarea funcționează deja. Dacă lipsesc,
+implementează Firestore/Auth sau echivalent persistent. Nu utiliza
+localStorage ca bază de date comună. P0: flux vertical real, telefon →
+fotografie + GPS cu consimțământ → upload privat → validare server →
+incident persistent → abonament realtime/SSE → hartă operator →
+atribuire → remediere verificată. Italiană implicită. GPS cu precizie în
+metri, timestamp server UTC și observație Europe/Rome. Permite adresă
+manuală fără GPS; fără coordonate implicite. Verifică apartenența la
+limita administrativă reală. Nu transforma locația telefonului în
+poziția exactă a conductei. Fotografia este dovadă a apei vizibile, nu
+diagnostic al conductei. AI returnează categorie, observație vizuală,
+limitări, necesitate inspecție; nu inventează debit sau cauză. Elimină
+EXIF sensibil din copia distribuită, anonimizează fețe și plăcuțe.
+Păstrează originalul doar dacă există temei și retenție aprobată. Roluri
+citizen, operator, technician, admin, auditor; autorizare server-side,
+reguli deny-by-default, rate limit, validare MIME și dimensiune, audit
+append-only. Acces demo separat, fără date personale publice. P0 apă:
+importă documente oficiale AICA și Comune din 2026, păstrează
+originalul, URL, hash, pagină, dată referință, dată import. Import
+manual verificabil dacă nu există API. Calendarele civice sunt surse
+secundare; nu le prezenta ca oficiale. Modelează turn programat,
+confirmat, amânat, necunoscut; programul nu dovedește curgerea efectivă.
+Corelează incidentul cu strada și intervalul turnului, nu atribui
+cauzalitate. Nu deduce debit din fotografie. Numai măsurători autorizate
+pot fundamenta bilanțul apei. Afișează sursa, ultima sincronizare și
+acoperirea. P0 dashboard: harta reală, filtre, incidente
+raportate/confirmate/în lucru/rezolvate, dovezi, dată, responsabil,
+acțiuni. Nicio statistică fără date. Nicio alertă LIVE fără flux real.
+Notificare internă imediat după persistare; expediere externă numai după
+configurare și autorizare. Atribuire către operatorul competent, fără a
+pretinde integrarea AICA înainte de test. Raport italian exportabil cu
+citări. Agentul AI citește baza de date prin instrumente autorizate și
+refuză afirmații fără dovezi. P1: conectori modulari pentru camere
+autorizate, MQTT/SCADA read-only, presiune/debit, senzori acustici,
+inspecții mobile, fără acces fictiv. Harta acoperirii separă
+monitorizat, necunoscut și neacoperit. Niciun control automat al
+vanelor. Nu implementa supraveghere individuală. Nu expune rețele
+sensibile. Păstrează modulele fără date în starea IN ATTESA DI ACCESSO.
+Exclusiv observații 2026, geometrii cu valabilitate demonstrată în 2026;
+data publicării nu înlocuiește data referinței. Fără mock, simulări,
+seed operațional, valori aleatorii sau fallback fals. Lipsă = null.
+Testele negative izolate nu intră în producție. Execută build,
+typecheck, teste, deploy numai dacă mediul permite și credențialele sunt
+autorizate. Testează cu două dispozitive și o observație reală; dacă nu
+există, marchează testul NEEXECUTAT. Livrează URL real numai după
+verificare, cod exportabil, lista fișierelor modificate, loguri și
+matrice de stare. Nu declara produsul oficial al Comune fără acord. Nu
+șterge datele existente. Prioritizează fluxul vertical și nu bloca
+lansarea pilot pentru conectori instituționali indisponibili.

@@ -4,14 +4,12 @@ import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
@@ -64,6 +62,7 @@ import com.example.ui.screens.AssistantScreen
 import com.example.ui.screens.CommandCenterScreen
 import com.example.ui.screens.CriticalityMapScreen
 import com.example.ui.screens.InstitutionalImportDialog
+import com.example.ui.screens.MayorBriefingSheet
 import com.example.ui.screens.Modules40Screen
 import com.example.ui.screens.NewCitizenReportDialog
 import com.example.ui.screens.NewProblemDialog
@@ -100,6 +99,7 @@ fun CivicAppShell(
     val gisFeatures by viewModel.gisFeatures.collectAsStateWithLifecycle()
     val problemsState by viewModel.problemsState.collectAsStateWithLifecycle()
     val citizenReportsState by viewModel.citizenReportsState.collectAsStateWithLifecycle()
+    val waterRotationsState by viewModel.waterRotationsState.collectAsStateWithLifecycle()
     val interventionsState by viewModel.interventionsState.collectAsStateWithLifecycle()
     val importsState by viewModel.institutionalImportsState.collectAsStateWithLifecycle()
     val auditLogsState by viewModel.auditLogsState.collectAsStateWithLifecycle()
@@ -107,9 +107,12 @@ fun CivicAppShell(
     val moduleStatuses by viewModel.moduleStatuses.collectAsStateWithLifecycle()
     val aiMessages by viewModel.aiMessages.collectAsStateWithLifecycle()
     val aiBusy by viewModel.aiBusy.collectAsStateWithLifecycle()
+    val photoTriageState by viewModel.photoTriageState.collectAsStateWithLifecycle()
+    val collaudoChecklist by viewModel.collaudoChecklist.collectAsStateWithLifecycle()
 
     val problems = (problemsState as? CloudUiState.Success)?.data.orEmpty()
     val citizenReports = (citizenReportsState as? CloudUiState.Success)?.data.orEmpty()
+    val waterRotations = (waterRotationsState as? CloudUiState.Success)?.data.orEmpty()
     val interventions = (interventionsState as? CloudUiState.Success)?.data.orEmpty()
     val institutionalImports = (importsState as? CloudUiState.Success)?.data.orEmpty()
     val auditLogs = (auditLogsState as? CloudUiState.Success)?.data.orEmpty()
@@ -122,6 +125,7 @@ fun CivicAppShell(
     var showRoleMenu by remember { mutableStateOf(false) }
     var showQuickProblemDialog by remember { mutableStateOf(false) }
     var showQuickCitizenDialog by remember { mutableStateOf(false) }
+    var showMayorBriefing by remember { mutableStateOf(false) }
     var importDialogModule by remember { mutableStateOf<CivicModuleDefinition?>(null) }
     var showImportDialog by remember { mutableStateOf(false) }
     var pendingExport by remember { mutableStateOf<ExportPayload?>(null) }
@@ -164,9 +168,10 @@ fun CivicAppShell(
     }
 
     // Surface Firestore cloud error states transparently in snackbar
-    LaunchedEffect(problemsState, citizenReportsState) {
+    LaunchedEffect(problemsState, citizenReportsState, waterRotationsState) {
         val err = (problemsState as? CloudUiState.Error)?.message
             ?: (citizenReportsState as? CloudUiState.Error)?.message
+            ?: (waterRotationsState as? CloudUiState.Error)?.message
         if (!err.isNullOrBlank()) {
             snackbarHostState.showSnackbar("Errore cloud Firestore: $err")
         }
@@ -194,11 +199,11 @@ fun CivicAppShell(
                     title = {
                         Column {
                             Text(
-                                text = "XILON CIVITAS AI",
+                                text = "Comune di Canicattì",
                                 style = MaterialTheme.typography.titleMedium
                             )
                             Text(
-                                text = "Canicattì 084011 • ${role.labelIt}",
+                                text = "XILON CIVITAS • ${role.labelIt}",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.secondary
                             )
@@ -228,13 +233,13 @@ fun CivicAppShell(
                             Text(language.label, style = MaterialTheme.typography.labelLarge)
                         }
 
-                        // Workspace role lens selector
+                        // Workspace role lens selector (enforces real role separation)
                         Box {
                             TextButton(
                                 onClick = { showRoleMenu = true },
                                 modifier = Modifier.testTag("role_switch_button")
                             ) {
-                                Text(role.labelIt.take(8), style = MaterialTheme.typography.labelSmall)
+                                Text(role.labelIt.take(9), style = MaterialTheme.typography.labelSmall)
                             }
                             DropdownMenu(
                                 expanded = showRoleMenu,
@@ -303,6 +308,7 @@ fun CivicAppShell(
                     when (activeTab) {
                         CivicTab.COMMAND -> CommandCenterScreen(
                             labels = labels,
+                            currentRole = role,
                             isSyncing = isSyncing,
                             lastSyncSummary = lastSyncSummary,
                             observations = observations,
@@ -310,9 +316,13 @@ fun CivicAppShell(
                             sourceStatuses = sourceStatuses,
                             problems = problems,
                             citizenReports = citizenReports,
+                            waterRotations = waterRotations,
                             moduleStatuses = moduleStatuses,
                             dataQualityIssues = dataQualityIssues,
                             onSyncNow = viewModel::syncReal2026Sources,
+                            onOpenMap = { activeTab = CivicTab.MAP },
+                            onOpenMayorBriefing = { showMayorBriefing = true },
+                            onSwitchToOperator = { viewModel.setWorkspaceRole(WorkspaceRole.OPERATORE) },
                             onOpenNewProblem = { showQuickProblemDialog = true },
                             onOpenCitizenReport = { showQuickCitizenDialog = true },
                             onOpenInstitutionalImport = {
@@ -346,14 +356,20 @@ fun CivicAppShell(
                         )
 
                         CivicTab.REGISTRY -> RegistryAndCitizenScreen(
+                            currentRole = role,
                             problems = problems,
                             citizenReports = citizenReports,
+                            waterRotations = waterRotations,
                             interventions = interventions,
+                            photoTriageState = photoTriageState,
                             initialTab = registryInitialSubTab,
+                            onAnalyzePhoto = viewModel::analyzePhotoEvidence,
+                            onResetPhotoTriage = viewModel::resetPhotoTriage,
                             onCreateProblem = viewModel::createProblem,
                             onUpdateProblemStatus = viewModel::updateProblemStatus,
                             onCreateCitizenReport = viewModel::createCitizenReport,
-                            onModerateCitizenReport = viewModel::moderateCitizenReport,
+                            onUpdateCitizenWorkflow = viewModel::updateCitizenReportWorkflow,
+                            onCreateWaterRotation = viewModel::createWaterRotationNotice,
                             onCreateIntervention = viewModel::createIntervention
                         )
 
@@ -367,11 +383,14 @@ fun CivicAppShell(
                         )
 
                         CivicTab.SOURCES -> SourcesAndQualityScreen(
+                            currentRole = role,
                             sourceStatuses = sourceStatuses,
                             recentJobs = recentJobs,
                             dataQualityIssues = dataQualityIssues,
                             institutionalImports = institutionalImports,
                             auditLogs = auditLogs,
+                            collaudoChecklist = collaudoChecklist,
+                            onCycleCollaudo = viewModel::cycleCollaudoOutcome,
                             onExport = ::triggerExport,
                             onOpenInstitutionalImport = {
                                 importDialogModule = null
@@ -396,6 +415,9 @@ fun CivicAppShell(
 
     if (showQuickCitizenDialog) {
         NewCitizenReportDialog(
+            photoTriageState = photoTriageState,
+            onAnalyzePhoto = viewModel::analyzePhotoEvidence,
+            onResetPhotoTriage = viewModel::resetPhotoTriage,
             onDismiss = { showQuickCitizenDialog = false },
             onSubmit = {
                 viewModel.createCitizenReport(it)
@@ -411,6 +433,20 @@ fun CivicAppShell(
             onImport = { modId, title, authority, format, content ->
                 viewModel.importInstitutionalDataset(modId, title, authority, format, content)
                 showImportDialog = false
+            }
+        )
+    }
+
+    if (showMayorBriefing) {
+        MayorBriefingSheet(
+            onDismiss = { showMayorBriefing = false },
+            onExportMayorDossier = {
+                showMayorBriefing = false
+                triggerExport("MD")
+            },
+            onExportDataRequestLetter = {
+                showMayorBriefing = false
+                triggerExport("DATA_REQUEST")
             }
         )
     }

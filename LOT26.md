@@ -1,0 +1,1 @@
+LOT26: original water documents are retained in private app storage by SHA-256, with temporary-file cleanup and duplicate verification. No cloud archive or official-origin verification is claimed. CI workflow restored, stable signing secret supported. Android build not executed here. GitHub unchanged.

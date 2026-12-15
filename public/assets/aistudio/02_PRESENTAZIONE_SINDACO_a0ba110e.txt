@@ -1,0 +1,18 @@
+XILON CIVITAS AI — Proposta di progetto pilota per il Comune di
+Canicattì 16 dicembre 2026 | XilonDev Obiettivo: un quadro territoriale
+unico delle criticità documentate, con localizzazione, evidenze,
+responsabilità e stato degli interventi. Priorità iniziale: perdite
+idriche, viabilità, rifiuti e manutenzione. Il sistema proposto consente
+di acquisire segnalazioni geolocalizzate, consultare documenti pubblici
+del 2026 e organizzare il lavoro degli operatori. La dimostrazione dovrà
+utilizzare esclusivamente osservazioni reali. Una segnalazione non
+equivale a una diagnosi tecnica. La copertura in tempo reale dipende dai
+flussi effettivamente collegati. Si propone un incontro tecnico con
+SITR, ufficio tecnico, protezione civile e gestore idrico per verificare
+interoperabilità, autorizzazioni e responsabilità. Il progetto non è
+ancora un servizio ufficiale del Comune. Nessun accesso a sistemi
+riservati è presunto. Nessuna promessa di rilevamento universale o
+risparmio non misurato. Richiesta: valutare un pilota controllato,
+individuare un referente e definire indicatori misurabili: tempo di
+acquisizione, tempo di presa in carico, qualità della localizzazione,
+percentuale di segnalazioni verificate e tempo di risoluzione.
