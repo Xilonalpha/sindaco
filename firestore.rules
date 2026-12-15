@@ -233,20 +233,23 @@ service cloud.firestore {
       allow delete: if false;
     }
 
-    // Pilot calendar 2026: EU summer time starts March 29 and ends October 25 at 01:00 UTC.
-    // Fail closed outside the audited calendar; renew before 2027.
-    function receptionRome2026() {
-      let summer = request.time >= timestamp.date(2026, 3, 29) + duration.value(1, 'h') &&
-                   request.time < timestamp.date(2026, 10, 25) + duration.value(1, 'h');
+    // EU DST: last Sunday of March/October, 01:00 UTC.
+    function lastSundayAtOne(year, month) {
+      let end = timestamp.date(year, month, 31);
+      return end - duration.value(end.dayOfWeek() % 7, 'd') + duration.value(1, 'h');
+    }
+    function receptionRome() {
+      let year = request.time.year();
+      let summer = request.time >= lastSundayAtOne(year, 3) &&
+                   request.time < lastSundayAtOne(year, 10);
       let local = request.time + duration.value(summer ? 2 : 1, 'h');
-      return local.year() == 2026 && local.dayOfWeek() != 7 &&
-             local.hours() >= 8 && local.hours() < 20;
+      return local.dayOfWeek() != 7 && local.hours() >= 8 && local.hours() < 20;
     }
 
     match /municipalities/{municipalityId}/citizen_reports/{reportId} {
       allow get, list: if municipalityId == "084011" && isSignedIn() && (canReadMunicipal() || resource.data.userId == request.auth.uid);
       allow create: if incoming().userId == request.auth.uid && incoming().municipalityCode == municipalityId && municipalityId == "084011" && isSignedIn() &&
-        receptionRome2026() &&
+        receptionRome() &&
         isValidId(reportId) &&
         incoming().moderationStatus == 'SEGNALATO' && ((!('photoUri' in incoming()) && !('photoMetadataHash' in incoming())) || (incoming().photoUri == 'municipalities/084011/evidence/' + request.auth.uid + '/' + reportId + '.jpg' && incoming().photoMetadataHash.matches('^[a-f0-9]{64}$'))) && (incoming().gpsConsentGranted || ((!('latitude' in incoming()) || incoming().latitude == null) && (!('longitude' in incoming()) || incoming().longitude == null))) &&
         incoming().keys().hasAll([
