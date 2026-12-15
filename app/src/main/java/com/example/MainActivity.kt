@@ -57,7 +57,7 @@ private fun XilonCivitasRoot() {
     var showMayorLogin by remember { mutableStateOf(false) }
 
     val user = currentUser
-    if (user == null) {
+    if (user == null || user.isAnonymous) {
         if (showMayorLogin) {
             AuthScreen(
                 language = preAuthLanguage,
