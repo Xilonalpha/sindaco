@@ -191,12 +191,11 @@ class CitizenPortalViewModel(
                     _feedback.value = "Coordinate GPS fuori dal territorio di Canicattì (084011)."
                     return@launch
                 }
-                val dateRome = if (IntegrityGuard.isStrictly2026(draft.observationDate)) {
-                    draft.observationDate
-                } else {
-                    IntegrityGuard.realTodayRomeIso()
-                }
-                val tsRome = draft.observationTimestampRome.ifBlank { IntegrityGuard.realNowRomeIso() }
+                val today = java.time.LocalDate.now(java.time.ZoneId.of("Europe/Rome"))
+                val dateRome = draft.observationDate.trim().ifBlank { today.toString() }
+                val observed = java.time.LocalDate.parse(dateRome)
+                require(observed.year in 2020..2099 && !observed.isAfter(today)) { "Data segnalazione non valida." }
+                val tsRome = java.time.ZonedDateTime.now(java.time.ZoneId.of("Europe/Rome")).toOffsetDateTime().toString()
                 val localId = "cit_${UUID.randomUUID().toString()}"
                 val hash = IntegrityGuard.sha256("${draft.category}|$desc|$addr|$dateRome|$tsRome")
 
