@@ -212,7 +212,7 @@ fun CivicAppShell(
                                 style = MaterialTheme.typography.titleMedium
                             )
                             Text(
-                                text = "XILON CIVITAS • ${role.labelIt}",
+                                text = "Sindaco • ${role.labelIt}",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.secondary
                             )
