@@ -36,7 +36,19 @@ const localSources={
 'Matrimonio e pubblicazioni':[['Procedimenti matrimoniali','https://www.comune.canicatti.ag.it/it/topics/matrimonio']],
 'Separazione e divorzio':[['Procedimenti di separazione e divorzio','https://www.comune.canicatti.ag.it/it/topics/matrimonio']]
 };
+const directForms={
+'Cambio di residenza':[['Dichiarazione di residenza (PDF, 5 pagine)','https://municipium-images-production.s3-eu-west-1.amazonaws.com/s3/1237/allegati/modulistica/variazioni-anagrafiche-cambio-di-residenza-cambio-di-indirizzo/modello_dichiarazione_variazione_di_residenza__modello_ministeriale_.pdf'],['Allegato A — cittadini extra UE (PDF)','https://municipium-images-production.s3-eu-west-1.amazonaws.com/s3/1237/allegati/modulistica/variazioni-anagrafiche-cambio-di-residenza-cambio-di-indirizzo/allegato_a__documentazione_necessaria_per_l__iscrizione_dei_cittadini_non_comunitari_.pdf'],['Allegato B — cittadini UE (PDF)','https://municipium-images-production.s3-eu-west-1.amazonaws.com/s3/1237/allegati/modulistica/variazioni-anagrafiche-cambio-di-residenza-cambio-di-indirizzo/allegato_b__documentazione_necessaria_per_l__iscrizione_dei_cittadini_comunitari_.pdf']],
+'Carta di identità elettronica':[['Richiesta per non deambulanti (DOC, apertura da verificare)','https://municipium-images-production.s3-eu-west-1.amazonaws.com/s3/1237/allegati/modulistica/variazioni-anagrafiche-cambio-di-residenza-cambio-di-indirizzo/richiesta_carta_di_identit__non_deambulanti.doc']],
+'Certificati anagrafici e stato di famiglia':[['Richiesta certificati (DOC, apertura da verificare)','https://municipium-images-production.s3-eu-west-1.amazonaws.com/s3/1237/allegati/modulistica/variazioni-anagrafiche-cambio-di-residenza-cambio-di-indirizzo/richiesta_certificati_anagrafici.doc']]
+};
 function procedure(card,office,title,url){
+ if(directForms[title]){
+ const panel=add(card,'details','');add(panel,'summary','Apri direttamente il modulo');
+ for(const [label,href] of directForms[title]){const a=add(add(panel,'p',''),'a',label);a.href=href;a.target='_blank';a.rel='noopener noreferrer';}
+ if(title==='Cambio di residenza')add(panel,'p','Attenzione: l’allegato B contiene importi riferiti al 2012. Non utilizzarli come soglie attuali; verificare i requisiti vigenti con Anagrafe.');
+ add(panel,'p','Fonte: Modulistica Anagrafe del Comune. Verifica dei collegamenti PDF: 16/12/2026. Consultare sempre la pagina originale per aggiornamenti.');
+ }
+
  const sources=add(card,'details','');add(sources,'summary','Moduli e fonti del Comune');
  for(const [label,href] of [...(localSources[title]||[]),['Indice generale della modulistica comunale',municipalForms]]){const line=add(sources,'p','');const a=add(line,'a',label);a.href=href;a.target='_blank';a.rel='noopener noreferrer';}
  add(sources,'p','Pagine istituzionali consultate il 15/12/2026. Aprire la pagina per scaricare la versione corrente; i singoli file non sono archiviati in Sindaco.');
