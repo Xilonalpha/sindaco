@@ -484,6 +484,40 @@ class CivicViewModel(
             return
         }
 
+        if (trimmed.lowercase(java.util.Locale.ITALIAN) == "controllo operativo") {
+            val answer = buildString {
+                appendLine("CONTROLLO OPERATIVO — analisi locale dei registri disponibili")
+                val reports = citizenReportsState.value
+                if (reports is CloudUiState.Success) {
+                    val open = reports.data.filter { it.moderationStatus in setOf("SEGNALATO", "IN_VERIFICA", "CONFERMATO") }
+                    appendLine("Segnalazioni aperte: ${open.size}")
+                    val repeated = open.groupBy { it.category to it.address.trim().lowercase(java.util.Locale.ITALIAN) }
+                        .filter { it.key.second.isNotBlank() && it.value.size > 1 }
+                        .entries.sortedByDescending { it.value.size }
+                    appendLine("Gruppi ricorrenti per categoria e indirizzo: ${repeated.size}")
+                    repeated.take(10).forEach { appendLine("• ${it.key.first} | ${it.value.first().address} | ${it.value.size} segnalazioni") }
+                    appendLine("Ricorrenza testuale: non prova di duplicazione o causa comune.")
+                } else appendLine("Segnalazioni: N/D")
+                val works = interventionsState.value
+                if (works is CloudUiState.Success) {
+                    val today = java.time.LocalDate.now(java.time.ZoneId.of("Europe/Rome"))
+                    val active = works.data.filter { it.status != "COMPLETATO" }
+                    val dated = active.mapNotNull { item ->
+                        item.deadlineDate?.let { runCatching { java.time.LocalDate.parse(it) }.getOrNull() }?.let { item to it }
+                    }
+                    appendLine("Interventi non completati: ${active.size}")
+                    appendLine("Scadenza assente o non valida: ${active.size - dated.size}")
+                    val due = dated.filter { !it.second.isBefore(today) && !it.second.isAfter(today.plusDays(7)) }
+                    appendLine("Scadenze nei prossimi 7 giorni (oggi incluso): ${due.size}")
+                    due.sortedBy { it.second }.take(10).forEach { appendLine("• ${it.first.title} | ${it.second}") }
+                    appendLine("Scadenze superate: ${dated.count { it.second.isBefore(today) }}")
+                } else appendLine("Interventi: N/D")
+                appendLine("Nessuna azione eseguita; verificare i dati e approvare eventuali interventi.")
+            }
+            _aiMessages.value = _aiMessages.value.map { if (it.id == aiMsgId) it.copy(text = answer, isStreaming = false) else it }
+            return
+        }
+
         if (trimmed.lowercase(java.util.Locale.ITALIAN) == "proposte operative") {
             val answer = buildString {
                 appendLine("PROPOSTE OPERATIVE — da approvare nel Registro")
@@ -571,7 +605,7 @@ class CivicViewModel(
                 _aiMessages.value = _aiMessages.value.map { msg ->
                     if (msg.id == aiMsgId) {
                         msg.copy(
-                            text = "Errore Firebase AI Logic: ${e.localizedMessage ?: "verifica connessione o App Check."}",
+                            text = "Errore servizio AI: ${e.localizedMessage ?: "verifica connessione o App Check."}",
                             isStreaming = false,
                             isError = true
                         )
