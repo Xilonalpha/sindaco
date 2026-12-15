@@ -156,6 +156,15 @@ class CivicViewModel(
     val citizenReportsState: StateFlow<CloudUiState<List<CitizenReportDoc>>> =
         cloudRepo.observeCitizenReports(currentUserId).asCloudState("segnalazioni")
 
+    // Reactive operational monitor; no external AI calls or automatic administrative writes.
+    val operationalQueue = citizenReportsState
+        .map { state ->
+            if (state is CloudUiState.Success) {
+                val counts = state.data.groupingBy { it.moderationStatus }.eachCount()
+                "Da valutare: ${counts["SEGNALATO"] ?: 0} • In verifica: ${counts["IN_VERIFICA"] ?: 0} • Confermate: ${counts["CONFERMATO"] ?: 0}"
+            } else "Coda operativa: N/D"
+        }.stateIn(viewModelScope, SharingStarted.Eagerly, "Coda operativa: N/D")
+
     val waterRotationsState: StateFlow<CloudUiState<List<WaterRotationNoticeDoc>>> =
         cloudRepo.observeWaterRotations(currentUserId).asCloudState("turni idrici")
 
