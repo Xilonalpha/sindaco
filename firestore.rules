@@ -261,7 +261,8 @@ service cloud.firestore {
         incoming().municipalityCode == existing().municipalityCode &&
         incoming().contentHash == existing().contentHash &&
         incoming().createdAt == existing().createdAt &&
-        incoming().diff(existing()).affectedKeys().hasOnly(['moderationStatus', 'updatedAt']);
+        isValidOptionalString(incoming(), 'assignedAuthority', 160) &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['moderationStatus', 'updatedAt', 'assignedAuthority']);
       allow delete: if false;
     }
 
