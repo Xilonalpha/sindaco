@@ -193,7 +193,7 @@ service cloud.firestore {
       return isSignedIn() && request.auth.token.municipalityCode == '084011' && request.auth.token.municipalRole in ['SINDACO','ASSESSORE','DIRIGENTE','TECNICO_COMUNALE','PROTEZIONE_CIVILE','OPERATORE','AUDITOR','AMMINISTRATORE'];
     }
     function canWriteMunicipal() {
-      return canReadMunicipal() && request.auth.token.municipalRole != 'AUDITOR';
+      return canReadMunicipal() && !(request.auth.token.municipalRole in ['AUDITOR', 'ASSESSORE']);
     }
     match /municipalities/{municipalityId}/problems/{problemId} {
       allow get: if municipalityId == "084011" && canReadMunicipal() && isValidId(problemId);
