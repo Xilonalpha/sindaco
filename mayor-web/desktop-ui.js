@@ -38,3 +38,23 @@ $('desktopRun').onclick=async()=>{
 new MutationObserver(()=>{if($('quick').hidden)reset();}).observe($('quick'),{attributes:true,attributeFilter:['hidden']});
 $('desktopDisconnect').onclick=reset;
 reset();
+
+export function desktopVoice(phrase){
+ if($('quick').hidden)return false;
+ const q=phrase.trim().replace(/[.!?]+$/,'');
+ if(!/^(apri modulo|compila e salva|compila e stampa|annulla modulo)( |$)/.test(q))return false;
+ $('quick').querySelector('[data-go="services"]')?.click();
+ if(q==='annulla modulo'){generation++;fields.replaceChildren();inputs=[];selected='';$('desktopRun').disabled=true;status.textContent='Modulo annullato. Eventuali operazioni già inviate non sono revocate.';return true;}
+ if(q.startsWith('apri modulo ')){
+  const term=q.slice(12).trim().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+  const matches=[...select.options].filter(o=>o.textContent.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').includes(term));
+  if(!term||matches.length!==1){status.textContent='Modello non trovato o ambiguo. Selezionare il modello.';return true;}
+  select.value=matches[0].value;$('desktopInspect').click();return true;
+ }
+ if(q==='compila e salva'||q==='compila e stampa'){
+  if(!selected||$('desktopRun').disabled){status.textContent='Aprire prima un modello disponibile.';return true;}
+  if(inputs.some(([,i])=>!i.value.trim())){status.textContent='Completare i campi mancanti senza dettare dati personali al riconoscimento del browser.';inputs.find(([,i])=>!i.value.trim())?.[1].focus();return true;}
+  $('desktopPrint').checked=q==='compila e stampa';$('desktopRun').click();return true;
+ }
+ status.textContent='Specificare il nome del modulo.';return true;
+}
