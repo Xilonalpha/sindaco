@@ -129,6 +129,11 @@ fun AssistantScreen(
                 .padding(horizontal = 16.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
+            AssistChip(
+                onClick = { onAskQuestion("Briefing del Sindaco") },
+                label = { Text("Briefing del Sindaco") },
+                enabled = !isBusy
+            )
             labels.canonicalQuestions.forEachIndexed { idx, q ->
                 AssistChip(
                     onClick = { if (!isBusy) pending = q },
