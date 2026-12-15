@@ -160,6 +160,14 @@ fun CivicAppShell(
         activeTab = CivicTab.COMMAND
     }
 
+    val operationalNotice by viewModel.operationalNotice.collectAsStateWithLifecycle()
+    LaunchedEffect(operationalNotice) {
+        operationalNotice?.let {
+            snackbarHostState.showSnackbar(it)
+            viewModel.clearOperationalNotice()
+        }
+    }
+
     LaunchedEffect(feedbackBanner) {
         val msg = feedbackBanner
         if (!msg.isNullOrBlank()) {
