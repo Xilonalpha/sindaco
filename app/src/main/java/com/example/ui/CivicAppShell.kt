@@ -106,6 +106,7 @@ fun CivicAppShell(
     val dataQualityIssues by viewModel.dataQualityIssues.collectAsStateWithLifecycle()
     val moduleStatuses by viewModel.moduleStatuses.collectAsStateWithLifecycle()
     val aiMessages by viewModel.aiMessages.collectAsStateWithLifecycle()
+    val operationalQueue by viewModel.operationalQueue.collectAsStateWithLifecycle()
     val aiBusy by viewModel.aiBusy.collectAsStateWithLifecycle()
     val photoTriageState by viewModel.photoTriageState.collectAsStateWithLifecycle()
     val collaudoChecklist by viewModel.collaudoChecklist.collectAsStateWithLifecycle()
@@ -379,7 +380,8 @@ fun CivicAppShell(
                             isBusy = aiBusy,
                             observationsCount = observations.size,
                             problemsCount = problems.size,
-                            onAskQuestion = viewModel::askGroundedAssistant
+                            onAskQuestion = viewModel::askGroundedAssistant,
+                            operationalQueue = operationalQueue
                         )
 
                         CivicTab.SOURCES -> SourcesAndQualityScreen(
