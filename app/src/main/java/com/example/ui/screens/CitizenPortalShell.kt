@@ -117,6 +117,7 @@ fun CitizenPortalShell(
     val observations by viewModel.publicObservations.collectAsStateWithLifecycle()
     val gisFeatures by viewModel.publicGisFeatures.collectAsStateWithLifecycle()
     val myReports by viewModel.myLocalReports.collectAsStateWithLifecycle()
+    val municipalReports by viewModel.municipalReports.collectAsStateWithLifecycle()
     val photoTriageState by viewModel.photoTriageState.collectAsStateWithLifecycle()
 
     val labels = Localization.labels(language)
@@ -249,6 +250,7 @@ fun CitizenPortalShell(
                     when (activeTab) {
                         CitizenTab.REPORT -> CitizenHomeTab(
                             myReports = myReports,
+                            municipalReports = municipalReports,
                             observations = observations,
                             isRefreshing = isRefreshing,
                             onRefreshPublicData = viewModel::refreshPublicOpenData,
@@ -290,6 +292,7 @@ fun CitizenPortalShell(
 @Composable
 private fun CitizenHomeTab(
     myReports: List<LocalCitizenReportEntity>,
+    municipalReports: List<com.example.domain.model.CitizenReportDoc>,
     observations: List<ObservationEntity>,
     isRefreshing: Boolean,
     onRefreshPublicData: () -> Unit,
@@ -435,6 +438,17 @@ private fun CitizenHomeTab(
         }
 
         // Resident's Own Reports Section
+        if (municipalReports.isNotEmpty()) {
+            item { Text("Stato delle segnalazioni presso il Comune", style = MaterialTheme.typography.titleMedium) }
+            items(municipalReports, key = { "municipal_" + it.id }) { report ->
+                Card(modifier = Modifier.fillMaxWidth()) {
+                    Column(modifier = Modifier.padding(12.dp)) {
+                        Text(report.category + " • " + report.address)
+                        Text(report.moderationStatus + " • " + report.observationDate)
+                    }
+                }
+            }
+        }
         if (myReports.any { !it.syncedToCloud }) {
             item {
                 FilledTonalButton(onClick = onRetryReports, modifier = Modifier.fillMaxWidth()) {
