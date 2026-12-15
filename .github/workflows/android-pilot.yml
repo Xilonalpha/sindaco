@@ -1,5 +1,8 @@
 name: Android pilot
 on: [push, workflow_dispatch]
+concurrency:
+  group: android-pilot-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -9,6 +12,7 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
+          cache: gradle
       - name: Install SDK
         run: |
           SDK_ROOT="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
@@ -49,4 +53,15 @@ jobs:
             app/build/outputs/apk/debug/*.apk
             apk-signing.txt
             oauth-readiness.txt
-      - run: bash gradlew --continue testDebugUnitTest lintDebug
+      - name: Unit tests and lint
+        run: |
+          for attempt in 1 2 3; do
+            if bash gradlew --no-configuration-cache --continue testDebugUnitTest lintDebug 2>&1 | tee validation.log; then
+              exit 0
+            fi
+            if ! grep -Eq '429|Too Many Requests' validation.log || [ "$attempt" = 3 ]; then
+              exit 1
+            fi
+            sleep "$((attempt * 60))"
+          done
+        shell: bash
