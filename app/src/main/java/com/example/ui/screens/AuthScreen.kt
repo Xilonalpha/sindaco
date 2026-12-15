@@ -67,6 +67,12 @@ fun AuthScreen(
     val credentialManager = remember(context) { CredentialManager.create(context) }
     val labels = Localization.labels(language)
 
+    var publicMode by remember { mutableStateOf(false) }
+    if (publicMode) {
+        PublicSourcesScreen(language = language, onBack = { publicMode = false })
+        return
+    }
+
     var isLoading by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
 
@@ -201,6 +207,17 @@ fun AuthScreen(
                         }
                     }
 
+                    androidx.compose.material3.OutlinedButton(
+                        onClick = { publicMode = true },
+                        enabled = !isLoading,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(when (language.code.lowercase()) {
+                            "ro" -> "Consultă sursele publice fără cont"
+                            "en" -> "Browse public sources without an account"
+                            else -> "Consulta le fonti pubbliche senza account"
+                        })
+                    }
                     Button(
                         onClick = {
                             errorMessage = null
@@ -280,5 +297,41 @@ private fun TrustRow(
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
+    }
+}
+
+@Composable
+private fun PublicSourcesScreen(language: AppLanguage, onBack: () -> Unit) {
+    val context = LocalContext.current
+    val sources = com.example.domain.model.ModuleCatalog.allSources.filter {
+        it.sourceId in setOf("SRC_INGV_FDSNWS", "SRC_OPENMETEO_WEATHER", "SRC_OPENMETEO_AQ", "SRC_COPERNICUS_CDSE", "SRC_OSM_OVERPASS")
+    }
+    val urls = mapOf(
+        "SRC_INGV_FDSNWS" to "https://terremoti.ingv.it/",
+        "SRC_OPENMETEO_WEATHER" to "https://open-meteo.com/",
+        "SRC_OPENMETEO_AQ" to "https://open-meteo.com/",
+        "SRC_COPERNICUS_CDSE" to "https://dataspace.copernicus.eu/",
+        "SRC_OSM_OVERPASS" to "https://www.openstreetmap.org/"
+    )
+    Column(Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(24.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Button(onClick = onBack) { Text("← Login") }
+        Text("Canicattì — Fonti pubbliche", style = MaterialTheme.typography.headlineSmall)
+        Text(when (language.code.lowercase()) {
+            "ro" -> "Legături către surse externe. Nu reprezintă date 2026 deja verificate. Funcțiile administrative necesită autentificare."
+            "en" -> "External source links, not verified 2026 records. Administrative functions require sign-in."
+            else -> "Collegamenti a fonti esterne, non dati 2026 già verificati. Le funzioni amministrative richiedono autenticazione."
+        })
+        sources.forEach { source ->
+            androidx.compose.material3.OutlinedButton(onClick = {
+                urls[source.sourceId]?.let { url ->
+                    try {
+                        context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url)))
+                    } catch (_: android.content.ActivityNotFoundException) {
+                        android.widget.Toast.makeText(context, "Browser non disponibile", android.widget.Toast.LENGTH_SHORT).show()
+                    }
+                }
+            }, modifier = Modifier.fillMaxWidth()) { Text(source.name) }
+        }
     }
 }
