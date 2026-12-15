@@ -1,3 +1,4 @@
+import {desktopVoice} from './desktop-ui.js';
 import {preparePractice,awaitingPracticeAnswer} from './admin-services.js';
 const button=document.getElementById('voiceStart'), status=document.getElementById('voiceStatus'), nav=document.getElementById('quick');
 const Recognition=window.SpeechRecognition||window.webkitSpeechRecognition;
@@ -9,8 +10,8 @@ button.onclick=()=>{
  if(!Recognition){status.textContent='Comandi vocali non disponibili. Usa i pulsanti del menu.';return;}
  if(!confirm('Il riconoscimento vocale del browser può usare un servizio esterno. Non pronunciare dati personali o riservati. Continuare?'))return;
  const rec=new Recognition();active=rec;rec.lang='it-IT';rec.continuous=false;rec.interimResults=false;
- rec.onstart=()=>{button.textContent='Interrompi ascolto';status.textContent='Pronuncia: segnalazioni, documenti, mappa, attività oppure uffici.';};
- rec.onresult=e=>{if(nav.hidden||active!==rec)return;const phrase=e.results[0][0].transcript.toLocaleLowerCase('it-IT');if(awaitingPracticeAnswer()||/\b(prepara|preparami|predisponi)\b/.test(phrase)){nav.querySelector('[data-go="services"]')?.click();preparePractice(phrase);status.textContent='Richiesta elaborata.';return;}const matches=commands.filter(([pattern])=>pattern.test(phrase));if(matches.length!==1){status.textContent='Comando non riconosciuto o ambiguo. Usa il menu.';return;}nav.querySelector('[data-go="'+matches[0][1]+'"]')?.click();status.textContent='Sezione aperta.';};
+ rec.onstart=()=>{button.textContent='Interrompi ascolto';status.textContent='Pronuncia una pratica, apri modulo seguito dal nome, compila e salva oppure compila e stampa.';};
+ rec.onresult=e=>{if(nav.hidden||active!==rec)return;const phrase=e.results[0][0].transcript.toLocaleLowerCase('it-IT');if(desktopVoice(phrase)){status.textContent='Comando locale ricevuto. Controllare lo stato del documento.';return;}if(awaitingPracticeAnswer()||/\b(prepara|preparami|predisponi)\b/.test(phrase)){nav.querySelector('[data-go="services"]')?.click();preparePractice(phrase);status.textContent='Richiesta elaborata.';return;}const matches=commands.filter(([pattern])=>pattern.test(phrase));if(matches.length!==1){status.textContent='Comando non riconosciuto o ambiguo. Usa il menu.';return;}nav.querySelector('[data-go="'+matches[0][1]+'"]')?.click();status.textContent='Sezione aperta.';};
  rec.onerror=()=>{status.textContent='Microfono o riconoscimento non disponibile. Usa il menu.';};
  rec.onend=()=>{if(active===rec)active=null;button.textContent='🎙 Parla con Sindaco';};
  try{rec.start();}catch(e){active=null;status.textContent='Impossibile avviare il microfono.';}
