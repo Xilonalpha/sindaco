@@ -48,7 +48,8 @@ class CitizenPortalViewModel(
     private val ingestionRepo: CivicIngestionRepository,
     private val aiRepo: CivicAiRepository,
     initialLanguage: AppLanguage = AppLanguage.IT,
-    private val cloudRepo: CivicCloudRepository? = null
+    private val cloudRepo: CivicCloudRepository? = null,
+    private val scheduleDelivery: (() -> Unit)? = null
 ) : ViewModel() {
 
     val municipalityConfig = MunicipalityRegistry.CANICATTI_084011
@@ -226,7 +227,7 @@ class CitizenPortalViewModel(
                 dao.insertLocalCitizenReport(entity)
                 lastSubmitMs = nowMs
                 syncPendingReports()
-                _feedback.value = if (isMunicipalReceptionOpen()) "Segnalazione salvata, invio in corso (ID: ${localId.take(8)})." else receptionClosedMessage
+                _feedback.value = if (CitizenReception.isOpen()) "Segnalazione salvata, invio programmato (ID: ${localId.take(8)})." else receptionClosedMessage
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
