@@ -266,6 +266,24 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    match /municipalities/{municipalityId}/report_workflow/{reportId}/events/{eventId} {
+      allow read: if municipalityId == '084011' && canReadMunicipal();
+      allow create: if municipalityId == '084011' && canWriteMunicipal() &&
+        isValidId(reportId) && isValidId(eventId) &&
+        incoming().keys().hasOnly(['actorUid','status','reason','assignedTo','assignedAuthority','repairEvidenceNote','createdAt']) &&
+        incoming().keys().hasAll(['actorUid','status','reason','createdAt']) &&
+        incoming().actorUid == request.auth.uid &&
+        incoming().status in ['IN_VERIFICA','CONFERMATO','SEGNALAZIONE_SMENTITA','RISOLTO'] &&
+        incoming().reason is string && incoming().reason.size() >= 10 && incoming().reason.size() <= 1000 &&
+        isValidOptionalString(incoming(), 'assignedTo', 160) &&
+        isValidOptionalString(incoming(), 'assignedAuthority', 160) &&
+        isValidOptionalString(incoming(), 'repairEvidenceNote', 2000) &&
+        (incoming().status != 'RISOLTO' || ('repairEvidenceNote' in incoming() && incoming().repairEvidenceNote is string && incoming().repairEvidenceNote.size() >= 10)) &&
+        incoming().createdAt == request.time &&
+        getAfter(/databases/$(database)/documents/municipalities/$(municipalityId)/citizen_reports/$(reportId)).data.moderationStatus == incoming().status;
+      allow update, delete: if false;
+    }
+
     match /municipalities/{municipalityId}/water_turns/{turnId} {
       allow read: if municipalityId == '084011' && canReadMunicipal();
       allow create: if municipalityId == '084011' && canWriteMunicipal() && isValidId(turnId) &&
