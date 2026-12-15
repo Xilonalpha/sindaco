@@ -482,6 +482,35 @@ class CivicViewModel(
             return
         }
 
+        if (trimmed.lowercase(java.util.Locale.ITALIAN) == "proposte operative") {
+            val answer = buildString {
+                appendLine("PROPOSTE OPERATIVE — da approvare nel Registro")
+                val reports = citizenReportsState.value
+                if (reports is CloudUiState.Success) {
+                    val pending = reports.data.filter { it.moderationStatus == "SEGNALATO" }.sortedBy { it.observationDate }
+                    appendLine("Da valutare: ${pending.size}")
+                    pending.take(10).forEach { appendLine("• Verificare ${it.category} — ${it.address} (${it.observationDate})") }
+                    val unassigned = reports.data.filter { it.moderationStatus == "CONFERMATO" && it.assignedAuthority.isNullOrBlank() }
+                    appendLine("Confermate senza autorità registrata: ${unassigned.size}")
+                    unassigned.take(10).forEach { appendLine("• Individuare ufficio competente: ${it.category} — ${it.address}") }
+                } else appendLine("Segnalazioni: N/D")
+                val interventions = interventionsState.value
+                if (interventions is CloudUiState.Success) {
+                    val today = java.time.LocalDate.now(java.time.ZoneId.of("Europe/Rome"))
+                    val overdue = interventions.data.filter {
+                        it.status != "COMPLETATO" && it.deadlineDate?.let { date ->
+                            runCatching { java.time.LocalDate.parse(date).isBefore(today) }.getOrDefault(false)
+                        } == true
+                    }
+                    appendLine("Interventi con scadenza superata: ${overdue.size}")
+                    overdue.take(10).forEach { appendLine("• Riesaminare ${it.title} — scadenza ${it.deadlineDate}") }
+                } else appendLine("Interventi: N/D")
+                appendLine("Nessuna modifica automatica. Verificare priorità, competenza e documentazione.")
+            }
+            _aiMessages.value = _aiMessages.value.map { if (it.id == aiMsgId) it.copy(text = answer, isStreaming = false) else it }
+            return
+        }
+
         // Deterministic municipal briefing: no private records leave the device.
         if (trimmed.lowercase(java.util.Locale.ITALIAN).let { it == "briefing" || it == "briefing del sindaco" || it == "situazione comunale" }) {
             val reports = citizenReportsState.value
