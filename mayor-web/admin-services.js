@@ -27,7 +27,20 @@ const stepsByOffice={
 'Edilizia e urbanistica':['Distinguere accesso agli atti, titolo edilizio e visura catastale.','Consultare SUE o ente competente.','Richiedere verifica tecnica prima di attestazioni.'],
 'Tributi':['Identificare il tributo e l’anno di riferimento.','Consultare regolamenti, aliquote e scadenze ufficiali.','Utilizzare il gestionale tributario autorizzato.']
 };
+const municipalForms='https://www.comune.canicatti.ag.it/it/page/modulistica';
+const registryForms='https://www.comune.canicatti.ag.it/it/documenti_pubblici/modulistica-anagrafe';
+const localSources={
+'Carta di identità elettronica':[['Modulistica Anagrafe — richiesta per non deambulanti',registryForms]],
+'Cambio di residenza':[['Modulo ministeriale e allegati A (extra UE) e B (UE)',registryForms],['Servizi comunali per la residenza','https://www.comune.canicatti.ag.it/it/topics/residenza']],
+'Certificati anagrafici e stato di famiglia':[['Richiesta certificati e autocertificazioni',registryForms],['Procedimento comunale e documenti richiesti','https://sportellotelematico.comune.canicatti.ag.it/procedure%3As_italia%3Acertificati?source=553']],
+'Matrimonio e pubblicazioni':[['Procedimenti matrimoniali','https://www.comune.canicatti.ag.it/it/topics/matrimonio']],
+'Separazione e divorzio':[['Procedimenti di separazione e divorzio','https://www.comune.canicatti.ag.it/it/topics/matrimonio']]
+};
 function procedure(card,office,title,url){
+ const sources=add(card,'details','');add(sources,'summary','Moduli e fonti del Comune');
+ for(const [label,href] of [...(localSources[title]||[]),['Indice generale della modulistica comunale',municipalForms]]){const line=add(sources,'p','');const a=add(line,'a',label);a.href=href;a.target='_blank';a.rel='noopener noreferrer';}
+ add(sources,'p','Pagine istituzionali consultate il 15/12/2026. Aprire la pagina per scaricare la versione corrente; i singoli file non sono archiviati in Sindaco.');
+
  const details=add(card,'details','');add(details,'summary','Come procedere');
  const steps=stepsByOffice[office]||['Individuare il procedimento sul portale ufficiale.','Verificare requisiti, modulistica e competenza.','Registrare la richiesta nel sistema istituzionale autorizzato.'];
  const ol=add(details,'ol','');for(const step of steps)add(ol,'li',step);
