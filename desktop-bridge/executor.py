@@ -12,12 +12,23 @@ def run(plan, print_options=None):
     if not isinstance(plan, list) or not 1 <= len(plan) <= 50:
         raise ValueError("Piano non valido")
     allowed = {"inspect_pdf", "inspect_word", "fill_pdf", "fill_word", "open", "print"}
+    planned_outputs = set()
+    printing = False
     for step in plan:
         if not isinstance(step, dict) or step.get("action") not in allowed:
             raise ValueError("Azione non consentita")
-        document_path(step["name"])
+        source = document_path(step["name"])
+        if step["action"] == "print":
+            printing = True
+            if source not in planned_outputs:
+                raise ValueError("Stampa di documento non generato nel piano")
+        elif printing:
+            raise ValueError("La stampa deve seguire tutte le operazioni di preparazione")
         if step["action"].startswith("fill_"):
-            document_path(step["output"])
+            target = document_path(step["output"])
+            if target == source or target.exists() or target in planned_outputs:
+                raise ValueError("Destinazione non disponibile")
+            planned_outputs.add(target)
             if not isinstance(step.get("values"), dict):
                 raise ValueError("Valori mancanti")
     results = []
