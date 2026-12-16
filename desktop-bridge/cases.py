@@ -33,6 +33,6 @@ def prepare_case(procedure, citizenship, case_id, values, print_requested=False)
     docs = case_documents(procedure,citizenship,case_id)
     return prepare(docs,values,print_requested)
 
-def execute_case(procedure, citizenship, case_id, values, print_requested=False):
+def execute_case(procedure, citizenship, case_id, values, print_requested=False, print_options=None):
     docs = case_documents(procedure,citizenship,case_id)
-    return execute_request(docs,values,print_requested)
+    return execute_request(docs,values,print_requested,print_options)
