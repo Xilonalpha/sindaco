@@ -2,6 +2,7 @@ import tkinter as tk
 from tkinter import ttk, messagebox
 from scanner import scan_interactive
 from ocr_engine import recognize
+from citizen_fields import extract_candidates
 
 def main():
     root=tk.Tk()
@@ -20,7 +21,8 @@ def main():
                 return
             result=recognize(scan["file"])
             text.insert("1.0",result["text"])
-            status.set("Testo non verificato — confrontare con il documento originale.")
+            candidates=extract_candidates(result["text"])
+            status.set("Testo non verificato — campi candidati: "+(", ".join(candidates) or "nessuno")+". Confrontare con il documento originale.")
         except Exception as exc:
             status.set("Operazione non riuscita: "+type(exc).__name__)
     ttk.Button(root,text="Scansiona e riconosci",command=acquire).pack(pady=8)
