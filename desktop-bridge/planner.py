@@ -44,8 +44,8 @@ def prepare(documents, values, print_requested=False):
         plan.extend({"action":"print","name":item["output"]} for item in documents)
     return {"status":"ready","plan":plan}
 
-def execute_request(documents, values, print_requested=False):
+def execute_request(documents, values, print_requested=False, print_options=None):
     prepared = prepare(documents, values, print_requested)
     if prepared["status"] != "ready":
         return prepared
-    return run(prepared["plan"])
+    return run(prepared["plan"], print_options=print_options) if print_options is not None else run(prepared["plan"])
