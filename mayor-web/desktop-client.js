@@ -20,3 +20,8 @@ export const inspectLocal=name=>request('inspect',{name});
 
 export const prepareCase=data=>request('case/prepare',data);
 export const executeCase=data=>request('case/execute',data);
+
+export const listApplications=()=>request('computer/apps',{});
+export const listControls=(application,pid)=>request('computer/controls',{application,pid});
+export const launchApplication=application=>request('computer/launch',{application});
+export const listPrinters=()=>request('printers',{});
