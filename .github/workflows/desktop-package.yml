@@ -21,8 +21,9 @@ jobs:
       - run: python -m pip install -r requirements.txt "pyinstaller>=6,<7"
       - run: python -m unittest discover -v
       - run: python -m PyInstaller --noconfirm --clean --onedir --name SindacoDesktop --hidden-import win32com.client --hidden-import win32print --collect-submodules pywinauto launcher.py
+      - run: Copy-Item install-package.ps1 dist/install-package.ps1
       - uses: actions/upload-artifact@v4
         with:
           name: SindacoDesktop-Windows
-          path: desktop-bridge/dist/SindacoDesktop/
+          path: desktop-bridge/dist/
           if-no-files-found: error
