@@ -7,6 +7,8 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 from urllib.parse import urlsplit
 from planner import prepare, execute_request
 from cases import prepare_case, execute_case
+from computer_control import running_applications, discover_controls, launch
+from printers import printer_inventory
 from bridge import execute, document_path
 from pdf_forms import inspect as inspect_pdf
 from word_forms import inspect as inspect_word
@@ -52,6 +54,14 @@ def serve(origin, port):
                 data = json.loads(self.rfile.read(size))
                 if self.path == "/health":
                     result = {"status":"ready","version":1}
+                elif self.path == "/computer/apps":
+                    result = {"applications":running_applications()}
+                elif self.path == "/computer/controls":
+                    result = {"controls":discover_controls(data["application"],data["pid"])}
+                elif self.path == "/computer/launch":
+                    result = launch(data["application"])
+                elif self.path == "/printers":
+                    result = printer_inventory()
                 elif self.path == "/documents":
                     result = execute("list")
                 elif self.path == "/inspect":
