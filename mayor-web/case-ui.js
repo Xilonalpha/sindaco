@@ -1,7 +1,7 @@
-import {prepareCase,executeCase} from './desktop-client.js';
+import {prepareCase,executeCase,listPrinters} from './desktop-client.js';
 const $=id=>document.getElementById(id);
-let epoch=0, request=null, fields=[];
-function clear(){epoch++;request=null;fields=[];$('caseFields').replaceChildren();$('caseRun').disabled=true;$('caseStatus').textContent='';}
+let epoch=0, request=null, fields=[], printControls=null;
+function clear(){epoch++;request=null;fields=[];printControls=null;$('caseFields').replaceChildren();$('caseRun').disabled=true;$('caseStatus').textContent='';}
 function valid(g){return g===epoch&&!$('quick').hidden;}
 export async function startCase(plan){
  if($('quick').hidden||!plan)return;
@@ -19,6 +19,16 @@ export async function startCase(plan){
  $('caseStatus').textContent='Completare '+fields.length+' campi richiesti. Non dettare dati personali al microfono del browser.';
  }else if(result.status==='ready'){$('caseStatus').textContent='Fascicolo pronto per la generazione.';}
  else{throw Error('unexpected');}
+ if(request.print_requested){
+ const inventory=await listPrinters();if(!valid(g))return;
+ const label=document.createElement('label');label.textContent='Stampante ';
+ const select=document.createElement('select');
+ for(const p of inventory.printers){const option=document.createElement('option');option.value=p.name;option.textContent=p.name;option.selected=p.name===inventory.default;select.append(option);}
+ const copies=document.createElement('input');copies.type='number';copies.min='1';copies.max='20';copies.value='1';copies.setAttribute('aria-label','Numero copie');
+ label.append(select);$('caseFields').append(label,document.createTextNode(' Numero copie '),copies);
+ printControls={select,copies};
+ if(!select.value){$('caseStatus').textContent='Nessuna stampante disponibile.';return;}
+ }
  $('caseRun').disabled=false;
  }catch(e){if(valid(g))$('caseStatus').textContent='Collegare il computer e verificare il catalogo dei modelli approvati.';}
 }
@@ -30,6 +40,7 @@ $('caseRun').onclick=async()=>{
  if(!Object.hasOwn(data.values,item.document))data.values[item.document]=Object.create(null);
  data.values[item.document][item.field]=input.value;
  }
+ if(data.print_requested){const copies=Number(printControls?.copies.value);const printer=printControls?.select.value;if(!printer||!Number.isInteger(copies)||copies<1||copies>20){$('caseStatus').textContent='Selezionare stampante e copie valide.';return;}data.print_options={printer,copies};}
  $('caseRun').disabled=true;
  try{
  const check=await prepareCase(data);if(!valid(g))return;
