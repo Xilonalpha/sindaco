@@ -8,7 +8,7 @@ from urllib.parse import urlsplit
 def main():
     root=tk.Tk()
     root.title("Sindaco Desktop")
-    root.geometry("520x320")
+    root.geometry("520x400")
     origin=tk.StringVar()
     status=tk.StringVar(value="Inserire l'indirizzo HTTPS del portale autorizzato.")
     children=[]
@@ -31,6 +31,7 @@ def main():
         except Exception as exc:status.set(str(exc))
     ttk.Button(root,text="Collega al portale",command=lambda:start("server")).pack(pady=10)
     ttk.Button(root,text="Scansiona e prepara fascicolo",command=lambda:start("scan")).pack(pady=10)
+    ttk.Button(root,text="Stampa documenti",command=lambda:start("print")).pack(pady=10)
     ttk.Label(root,textvariable=status,wraplength=460).pack(pady=12)
     def close():
         for mode,p in children:
@@ -50,4 +51,7 @@ if __name__=="__main__":
     elif len(sys.argv)>1 and sys.argv[1]=="scan":
         from scan_review import main as scan
         scan()
+    elif len(sys.argv)>1 and sys.argv[1]=="print":
+        from print_dialog import main as print_main
+        print_main()
     else:main()
