@@ -25,3 +25,6 @@ export const listApplications=()=>request('computer/apps',{});
 export const listControls=(application,pid)=>request('computer/controls',{application,pid});
 export const launchApplication=application=>request('computer/launch',{application});
 export const listPrinters=()=>request('printers',{});
+
+export const printerQueue=name=>request('printers/queue',{name});
+export const listScanners=()=>request('scanners',{});
