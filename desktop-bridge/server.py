@@ -81,10 +81,12 @@ def serve(origin, port):
                     result = {"fields": inspect_pdf(name) if suffix == ".pdf" else inspect_word(name)}
                 elif self.path in {"/case/prepare","/case/execute"}:
                     fn = prepare_case if self.path == "/case/prepare" else execute_case
-                    result = fn(data["procedure"],data["citizenship"],data["case_id"],data.get("values",{}),data.get("print_requested",False))
+                    args = (data["procedure"],data["citizenship"],data["case_id"],data.get("values",{}),data.get("print_requested",False))
+                    result = fn(*args, print_options=data.get("print_options")) if self.path == "/case/execute" else fn(*args)
                 elif self.path in {"/prepare","/execute"}:
                     fn = prepare if self.path == "/prepare" else execute_request
-                    result = fn(data["documents"], data.get("values",{}), data.get("print_requested",False))
+                    args = (data["documents"], data.get("values",{}), data.get("print_requested",False))
+                    result = fn(*args, print_options=data.get("print_options")) if self.path == "/execute" else fn(*args)
                 else:
                     return self.respond(404, {"error":"route"})
                 self.respond(200,result)
