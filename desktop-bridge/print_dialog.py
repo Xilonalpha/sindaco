@@ -1,12 +1,12 @@
 import tkinter as tk
 from tkinter import ttk
 from bridge import ROOT
-from printers import printer_inventory,print_word
+from printers import printer_inventory,print_word,print_pdf
 
 def main():
     root=tk.Tk();root.title("Sindaco — Stampa documenti")
     status=tk.StringVar()
-    files=[str(p.relative_to(ROOT)) for p in (ROOT/"Generati").rglob("*.docx") if p.is_file() and p.resolve().is_relative_to((ROOT/"Generati").resolve())]
+    files=[str(p.relative_to(ROOT)) for p in (ROOT/"Generati").rglob("*") if p.suffix.lower() in {".pdf",".docx"} and p.is_file() and p.resolve().is_relative_to((ROOT/"Generati").resolve())]
     printers=printer_inventory()
     document=tk.StringVar()
     printer=tk.StringVar(value=printers["default"] or "")
@@ -19,7 +19,8 @@ def main():
     def submit():
         button.configure(state="disabled")
         try:
-            result=print_word(document.get(),printer.get(),int(copies.get()))
+            fn=print_pdf if document.get().lower().endswith(".pdf") else print_word
+            result=fn(document.get(),printer.get(),int(copies.get()))
             status.set("Richiesta inviata. Verificare la stampa fisica.")
         except Exception as exc:status.set("Stampa non confermata: "+type(exc).__name__)
         finally:button.configure(state="normal")
