@@ -1,3 +1,5 @@
+import {planAdministrative} from './admin-agent.js';
+import {startCase} from './case-ui.js';
 // Navigation aid only: no citizen data, no official issuance.
 const portal='https://www.comune.canicatti.ag.it/it';
 const desk='https://sportellotelematico.comune.canicatti.ag.it/';
@@ -63,21 +65,21 @@ function render(){list.replaceChildren();const q=norm(input.value.trim());const 
 input.addEventListener('input',render);document.getElementById('adminReset').onclick=()=>{input.value='';render();input.focus();};render();
 new MutationObserver(()=>{if(document.getElementById('quick').hidden){input.value='';render();}}).observe(document.getElementById('quick'),{attributes:true,attributeFilter:['hidden']});
 
-let pendingResidence=false;
+let pendingResidence=false, originalRequest='', requestEpoch=0;
 function speak(message){if('speechSynthesis' in window){speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(message);u.lang='it-IT';speechSynthesis.speak(u);}}
-new MutationObserver(()=>{if(document.getElementById('quick').hidden){pendingResidence=false;document.getElementById('practiceRequest').value='';document.getElementById('practiceOutput').replaceChildren();window.speechSynthesis?.cancel();}}).observe(document.getElementById('quick'),{attributes:true,attributeFilter:['hidden']});
+new MutationObserver(()=>{if(document.getElementById('quick').hidden){pendingResidence=false;originalRequest='';requestEpoch++;document.getElementById('practiceRequest').value='';document.getElementById('practiceOutput').replaceChildren();window.speechSynthesis?.cancel();}}).observe(document.getElementById('quick'),{attributes:true,attributeFilter:['hidden']});
 export function awaitingPracticeAnswer(){return pendingResidence;}
 export function preparePractice(query){
  if(document.getElementById('quick').hidden)return;
- let q=norm(query);
+ let q=norm(query);const g=++requestEpoch;
  if(pendingResidence){
-  if(/annulla/.test(q)){pendingResidence=false;document.getElementById('practiceOutput').replaceChildren();speak('Richiesta annullata');return;}
-  if(/^(italiano|italiana|ue|europeo|europea|comunitario|extra ue|extracomunitario|extracomunitaria|non comunitario|romeno|rumeno|romena|rumena)$/.test(q.trim())){q='residenza '+q;pendingResidence=false;}
+  if(/annulla/.test(q)){pendingResidence=false;originalRequest='';document.getElementById('practiceOutput').replaceChildren();speak('Richiesta annullata');return;}
+  if(/^(italiano|italiana|ue|europeo|europea|comunitario|extra ue|extracomunitario|extracomunitaria|non comunitario|romeno|rumeno|romena|rumena)$/.test(q.trim())){q=originalRequest+' '+q;pendingResidence=false;originalRequest='';}
   else{ speak('Indica italiano, europeo oppure extra UE.');return;}
  }
  const outputPanel=document.getElementById('practiceOutput');
- if(/residenza/.test(q)&&!/italian|rumen|romen|europe|comunitari|\\bue\\b/.test(q)){
-  pendingResidence=true;outputPanel.replaceChildren();const question='Il cittadino è italiano, europeo oppure extra UE?';add(outputPanel,'p',question);for(const answer of ['Italiano','Europeo','Extra UE']){const b=add(outputPanel,'button',answer);b.onclick=()=>preparePractice(answer);}speak(question);return;
+ if(/residenza/.test(q)&&!/italian|rumen|romen|europe|comunitari|\bue\b/.test(q)){
+  pendingResidence=true;originalRequest=q;outputPanel.replaceChildren();const question='Il cittadino è italiano, europeo oppure extra UE?';add(outputPanel,'p',question);for(const answer of ['Italiano','Europeo','Extra UE']){const b=add(outputPanel,'button',answer);b.onclick=()=>preparePractice(answer);}speak(question);return;
  }
  const matches=services.filter(([office,title,keywords])=>keywords.split(' ').some(k=>k.length>=4&&new RegExp('\\b'+k+'\\b').test(q)));
  const output=document.getElementById('practiceOutput');output.replaceChildren();
@@ -89,6 +91,7 @@ export function preparePractice(query){
  const files=add(output,'ul','');for(const [label,href] of selected){const a=add(add(files,'li',''),'a',label);a.href=href;a.target='_blank';a.rel='noopener noreferrer';}
  if(!selected.length)add(output,'p','Moduli individuali non ancora verificati: consultare la fonte ufficiale.');
  procedure(output,office,title,url);speak('Ho preparato il fascicolo preliminare per '+title+'. Verifica i moduli e i requisiti ufficiali.');
+ planAdministrative(q).then(plan=>{if(g===requestEpoch&&!document.getElementById('quick').hidden&&plan)startCase(plan);});
  add(output,'p','Fascicolo preliminare: moduli non compilati. Verificare requisiti aggiornati e documenti del cittadino nel sistema autorizzato.');
 }
 document.getElementById('preparePractice').onclick=()=>preparePractice(document.getElementById('practiceRequest').value);
