@@ -3,3 +3,5 @@ python-docx>=1.1,<2
 
 pywinauto>=0.6.9,<0.7; sys_platform == "win32"
 psutil>=6,<8; sys_platform == "win32"
+
+pywin32>=306; sys_platform == "win32"
