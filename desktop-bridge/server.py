@@ -3,6 +3,7 @@ import argparse
 import hmac
 import json
 import secrets
+import time
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from urllib.parse import urlsplit
 from planner import prepare, execute_request
@@ -19,6 +20,7 @@ def serve(origin, port):
     if parsed.scheme != "https" or not parsed.hostname or parsed.path or parsed.query or parsed.fragment or parsed.username:
         raise ValueError("Origine HTTPS esatta richiesta")
     token = secrets.token_urlsafe(32)
+    expires = time.monotonic() + 8*60*60
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, *args):
             pass
@@ -45,7 +47,7 @@ def serve(origin, port):
             self.send_header("Access-Control-Allow-Private-Network", "true")
             self.end_headers()
         def do_POST(self):
-            if not self.trusted() or not hmac.compare_digest(self.headers.get("Authorization",""), "Bearer "+token):
+            if time.monotonic() >= expires or not self.trusted() or not hmac.compare_digest(self.headers.get("Authorization",""), "Bearer "+token):
                 return self.respond(403, {"error":"authorization"})
             try:
                 self.connection.settimeout(10)
@@ -53,6 +55,8 @@ def serve(origin, port):
                 if not 0 < size <= 262144 or self.headers.get("Content-Type") != "application/json":
                     return self.respond(400, {"error":"request"})
                 data = json.loads(self.rfile.read(size))
+                if not isinstance(data,dict):
+                    return self.respond(400, {"error":"request"})
                 if self.path == "/health":
                     result = {"status":"ready","version":1}
                 elif self.path == "/computer/apps":
