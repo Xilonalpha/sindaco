@@ -8,7 +8,8 @@ from urllib.parse import urlsplit
 from planner import prepare, execute_request
 from cases import prepare_case, execute_case
 from computer_control import running_applications, discover_controls, launch
-from printers import printer_inventory
+from printers import printer_inventory, queue_status
+from scanner import scanner_inventory
 from bridge import execute, document_path
 from pdf_forms import inspect as inspect_pdf
 from word_forms import inspect as inspect_word
@@ -62,6 +63,10 @@ def serve(origin, port):
                     result = launch(data["application"])
                 elif self.path == "/printers":
                     result = printer_inventory()
+                elif self.path == "/printers/queue":
+                    result = queue_status(data["name"])
+                elif self.path == "/scanners":
+                    result = scanner_inventory()
                 elif self.path == "/documents":
                     result = execute("list")
                 elif self.path == "/inspect":
