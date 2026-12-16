@@ -28,3 +28,36 @@ def queue_status(name):
         return {"printer":name,"jobs":[{"id":j["JobId"],"status_code":j["Status"],"pages":j["TotalPages"],"pages_printed":j["PagesPrinted"]} for j in jobs],"physical_print_verified":False}
     finally:
         win32print.ClosePrinter(handle)
+
+
+def print_word(name,printer,copies=1):
+    from bridge import ROOT,document_path
+    if type(copies) is not int or not 1<=copies<=20:
+        raise ValueError("Numero copie non valido")
+    path=document_path(name)
+    if path.suffix.lower()!=".docx" or not path.is_file() or not path.is_relative_to((ROOT/"Generati").resolve()):
+        raise ValueError("Documento generato Word richiesto")
+    if printer not in {p["name"] for p in printer_inventory()["printers"]}:
+        raise ValueError("Stampante non disponibile")
+    import win32com.client
+    word=win32com.client.DispatchEx("Word.Application")
+    doc=None
+    previous=None
+    try:
+        word.Visible=False
+        word.DisplayAlerts=0
+        word.AutomationSecurity=3
+        previous=word.ActivePrinter
+        word.ActivePrinter=printer
+        if word.ActivePrinter!=printer:
+            raise RuntimeError("Nome stampante Word non corrispondente")
+        doc=word.Documents.Open(str(path),ReadOnly=True,AddToRecentFiles=False)
+        doc.PrintOut(Background=False,Copies=copies)
+        return {"status":"submitted","copies":copies,"printer":printer,"physical_print_verified":False}
+    finally:
+        try:
+            if doc is not None:doc.Close(False)
+        finally:
+            try:
+                if previous is not None:word.ActivePrinter=previous
+            finally:word.Quit(False)
