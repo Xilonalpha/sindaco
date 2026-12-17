@@ -28,3 +28,5 @@ export const listPrinters=()=>request('printers',{});
 
 export const printerQueue=name=>request('printers/queue',{name});
 export const listScanners=()=>request('scanners',{});
+
+export const openComputerEditor=()=>request('computer/open-editor',{});
