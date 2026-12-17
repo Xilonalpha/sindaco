@@ -3,8 +3,17 @@ import tkinter as tk
 from tkinter import ttk, messagebox
 from computer_control import running_applications, discover_controls, execute_plan
 
-def main():
-    root = tk.Tk()
+from computer_control import approved_application
+from citizen_fields import map_reviewed_values
+
+def reviewed_prefill(app_id, reviewed):
+    _, controls = approved_application(app_id)
+    mapping = {key: spec['citizen_field'] for key, spec in controls.items()
+               if 'fill' in spec['actions'] and spec.get('control_type') == 'Edit' and 'citizen_field' in spec}
+    return map_reviewed_values(reviewed, {app_id: mapping})[app_id]
+
+def main(parent=None, reviewed=None):
+    root = tk.Toplevel(parent) if parent is not None else tk.Tk()
     root.title("Sindaco - Compilazione applicazioni")
     root.geometry("780x650")
     selection = tk.StringVar()
@@ -50,13 +59,14 @@ def main():
         if not app:
             return
         try:
+            prefill = reviewed_prefill(app["application"], reviewed or {})
             for item in discover_controls(app["application"], app["pid"]):
                 if not item["available"]:
                     continue
                 key = item["control"]
                 if "fill" in item["actions"]:
                     enabled = tk.BooleanVar()
-                    value = tk.StringVar()
+                    value = tk.StringVar(value=prefill.get(key, ""))
                     ttk.Checkbutton(panel, text=key, variable=enabled).pack(anchor="w", pady=4)
                     ttk.Entry(panel, textvariable=value, width=65).pack(anchor="w")
                     fields[key] = (enabled, value)
@@ -94,7 +104,8 @@ def main():
     ttk.Button(root, text="Compila campi selezionati", command=run).pack(pady=8)
     combo.bind("<<ComboboxSelected>>", load)
     refresh()
-    root.mainloop()
+    if parent is None:
+        root.mainloop()
 
 if __name__ == "__main__":
     main()
