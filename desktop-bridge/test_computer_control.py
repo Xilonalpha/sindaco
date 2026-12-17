@@ -22,3 +22,20 @@ class PlanTests(unittest.TestCase):
         result=cc.execute_plan("app",1,[{"control":"name","action":"fill","value":"test"}]*2)
         self.assertEqual(result["status"],"interrupted")
         self.assertEqual(perform.call_count,1)
+
+    @patch.object(cc,"perform",return_value={"status":"verified"})
+    def test_multiple_fields_then_approved_button(self,perform):
+        steps=[{"control":"name","action":"fill","value":"first"},
+               {"control":"name","action":"fill","value":"second"},
+               {"control":"save","action":"invoke"}]
+        result=cc.execute_plan("app",1,steps,approve_invoke=lambda key:key=="save")
+        self.assertEqual(result["status"],"completed")
+        self.assertEqual(result["completed"],3)
+        self.assertEqual(perform.call_args_list[-1].args,("app",1,"save","invoke",None))
+
+    @patch.object(cc,"perform")
+    def test_explicit_denial_never_invokes(self,perform):
+        result=cc.execute_plan("app",1,[{"control":"save","action":"invoke"}],
+                               approve_invoke=lambda _:False)
+        self.assertEqual(result["status"],"approval_required")
+        perform.assert_not_called()
