@@ -26,15 +26,20 @@ def main():
             status.set("Testo non verificato — campi candidati: "+(", ".join(candidates) or "nessuno")+". Confrontare con il documento originale.")
         except Exception as exc:
             status.set("Operazione non riuscita: "+type(exc).__name__)
-    def review():
+    def review(target='case'):
         from tkinter import simpledialog
         candidates=extract_candidates(text.get('1.0','end'))
         reviewed={}
         for key,entry in candidates.items():
             value=simpledialog.askstring('Verifica dato',key+' — confrontare con originale',initialvalue=entry['candidates'][0] if len(entry['candidates'])==1 else '',parent=root)
             if value and value.strip():reviewed[key]={'value':value.strip(),'verified':True}
-        open_case_window(root,reviewed)
+        if target == 'computer':
+            from computer_dialog import main as open_editor
+            open_editor(root, reviewed)
+        else:
+            open_case_window(root,reviewed)
     ttk.Button(root,text='Verifica dati e prepara fascicolo',command=review).pack(pady=8)
+    ttk.Button(root,text='Verifica dati e compila applicazione',command=lambda:review('computer')).pack(pady=8)
     ttk.Button(root,text="Scansiona e riconosci",command=acquire).pack(pady=8)
     ttk.Button(root,text="Chiudi",command=root.destroy).pack(pady=8)
     root.mainloop()
