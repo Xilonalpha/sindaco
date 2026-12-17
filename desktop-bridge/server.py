@@ -65,6 +65,13 @@ def serve(origin, port):
                     result = {"controls":discover_controls(data["application"],data["pid"])}
                 elif self.path == "/computer/launch":
                     result = launch(data["application"])
+                elif self.path == "/computer/open-editor":
+                    import subprocess
+                    import sys
+                    from pathlib import Path
+                    args = [sys.executable] if getattr(sys, "frozen", False) else [sys.executable, str(Path(__file__).with_name("launcher.py"))]
+                    subprocess.Popen(args + ["computer"], shell=False)
+                    result = {"status":"editor_started","window_verified":False}
                 elif self.path == "/printers":
                     result = printer_inventory()
                 elif self.path == "/printers/queue":
